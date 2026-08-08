@@ -22,7 +22,7 @@ Then open **http://localhost:8111**. `Ctrl-C` stops everything.
 
 ## What runs
 
-- Three gRPC brain services — ports `50051` / `50052` / `50053`
+- Three gRPC brain services — ports `50112` / `50113` / `50114`
 - Gateway + dashboard — `http://localhost:8111`
 - Models `melchior` / `balthasar` / `casper` — all `FROM llama3.2:3b`, personas in `Modelfile.*`
 

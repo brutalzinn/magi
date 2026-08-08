@@ -15,15 +15,17 @@ consensus:
 brains:
   # Persona + temperature are baked into these Ollama models via Modelfile.<name>
   # (all FROM llama3.2:3b). Register with: make models-personas (ollama create ...).
+  # Ports live in Magi's own 501xx band (gateway 8111/50111) — deliberately clear
+  # of Tesseract's Python services (50052-50056), so both stacks run side by side.
   melchior:              # Analytical self — pure logic (temp 0.1)
     model: "melchior"
-    grpc_addr: "127.0.0.1:50051"
+    grpc_addr: "127.0.0.1:50112"
   balthasar:             # Protective self — holds the veto (temp 0.2)
     model: "balthasar"
-    grpc_addr: "127.0.0.1:50052"
+    grpc_addr: "127.0.0.1:50113"
   casper:                # Pragmatic/linear self (temp 0.15)
     model: "casper"
-    grpc_addr: "127.0.0.1:50053"
+    grpc_addr: "127.0.0.1:50114"
 
 gateway:
   http_addr: ":8111"   # avoids 80/443/3000/8000/8080 (in use); 8111 nods to Protocol 111
