@@ -6,12 +6,15 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"os"
 	"time"
 
 	"github.com/gofiber/contrib/websocket"
 	"github.com/gofiber/fiber/v2"
+	"google.golang.org/grpc"
 	"magi/internal/consensus"
+	"magi/internal/decision"
 	"magi/pkg/config"
 	"magi/pkg/tools"
 )
@@ -58,6 +61,10 @@ func main() {
 	orch := consensus.New(clients, reg, cfg.Consensus.MaxRounds, func(e consensus.Event) {
 		h.broadcast(e)
 	})
+
+	if stop := serveDecision(grpcAddr(cfg), orch); stop != nil {
+		defer stop()
+	}
 
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
 
@@ -132,6 +139,34 @@ func main() {
 	if err := app.Listen(addr); err != nil {
 		log.Fatalf("gateway: %v", err)
 	}
+}
+
+// serveDecision starts Magi's public Decision gRPC (a text scenario in, a verdict
+// out) in the background. Empty addr disables it; returns a graceful-stop func.
+func serveDecision(addr string, orch *consensus.Orchestrator) func() {
+	if addr == "" {
+		return nil
+	}
+	lis, err := net.Listen("tcp", addr)
+	if err != nil {
+		log.Fatalf("gateway: decision listen %s: %v", addr, err)
+	}
+	gs := grpc.NewServer()
+	decision.NewServer(orch).Register(gs)
+	go func() {
+		log.Printf("[gateway] Decision gRPC on %s (a Tesseract plugin dials this)", addr)
+		if err := gs.Serve(lis); err != nil {
+			log.Printf("gateway: decision serve: %v", err)
+		}
+	}()
+	return gs.GracefulStop
+}
+
+func grpcAddr(cfg *config.Config) string {
+	if v := os.Getenv("MAGI_GRPC_ADDR"); v != "" {
+		return v
+	}
+	return cfg.Gateway.GRPCAddr
 }
 
 func configPath() string {

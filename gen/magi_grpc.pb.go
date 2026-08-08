@@ -19,6 +19,116 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Decision_Decide_FullMethodName = "/magi.Decision/Decide"
+)
+
+// DecisionClient is the client API for Decision service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Decision is Magi's public contract: the gateway serves it so any client — e.g.
+// a Tesseract plugin — can consult the tripartite Magi over gRPC. It wraps a full
+// Protocol 111 deliberation behind a single request/response.
+type DecisionClient interface {
+	Decide(ctx context.Context, in *DecideRequest, opts ...grpc.CallOption) (*DecideResponse, error)
+}
+
+type decisionClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewDecisionClient(cc grpc.ClientConnInterface) DecisionClient {
+	return &decisionClient{cc}
+}
+
+func (c *decisionClient) Decide(ctx context.Context, in *DecideRequest, opts ...grpc.CallOption) (*DecideResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DecideResponse)
+	err := c.cc.Invoke(ctx, Decision_Decide_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// DecisionServer is the server API for Decision service.
+// All implementations must embed UnimplementedDecisionServer
+// for forward compatibility.
+//
+// Decision is Magi's public contract: the gateway serves it so any client — e.g.
+// a Tesseract plugin — can consult the tripartite Magi over gRPC. It wraps a full
+// Protocol 111 deliberation behind a single request/response.
+type DecisionServer interface {
+	Decide(context.Context, *DecideRequest) (*DecideResponse, error)
+	mustEmbedUnimplementedDecisionServer()
+}
+
+// UnimplementedDecisionServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedDecisionServer struct{}
+
+func (UnimplementedDecisionServer) Decide(context.Context, *DecideRequest) (*DecideResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Decide not implemented")
+}
+func (UnimplementedDecisionServer) mustEmbedUnimplementedDecisionServer() {}
+func (UnimplementedDecisionServer) testEmbeddedByValue()                  {}
+
+// UnsafeDecisionServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to DecisionServer will
+// result in compilation errors.
+type UnsafeDecisionServer interface {
+	mustEmbedUnimplementedDecisionServer()
+}
+
+func RegisterDecisionServer(s grpc.ServiceRegistrar, srv DecisionServer) {
+	// If the following call panics, it indicates UnimplementedDecisionServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&Decision_ServiceDesc, srv)
+}
+
+func _Decision_Decide_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DecideRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DecisionServer).Decide(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Decision_Decide_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DecisionServer).Decide(ctx, req.(*DecideRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Decision_ServiceDesc is the grpc.ServiceDesc for Decision service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Decision_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "magi.Decision",
+	HandlerType: (*DecisionServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Decide",
+			Handler:    _Decision_Decide_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "proto/magi.proto",
+}
+
+const (
 	Brain_Deliberate_FullMethodName = "/magi.Brain/Deliberate"
 	Brain_Health_FullMethodName     = "/magi.Brain/Health"
 )

@@ -73,6 +73,134 @@ func (Verdict) EnumDescriptor() ([]byte, []int) {
 	return file_proto_magi_proto_rawDescGZIP(), []int{0}
 }
 
+type DecideRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Scenario      string                 `protobuf:"bytes,1,opt,name=scenario,proto3" json:"scenario,omitempty"` // full decision context in natural language
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DecideRequest) Reset() {
+	*x = DecideRequest{}
+	mi := &file_proto_magi_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DecideRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DecideRequest) ProtoMessage() {}
+
+func (x *DecideRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_magi_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DecideRequest.ProtoReflect.Descriptor instead.
+func (*DecideRequest) Descriptor() ([]byte, []int) {
+	return file_proto_magi_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *DecideRequest) GetScenario() string {
+	if x != nil {
+		return x.Scenario
+	}
+	return ""
+}
+
+type DecideResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Status        string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`      // consensus | veto | deadlock
+	Answer        string                 `protobuf:"bytes,2,opt,name=answer,proto3" json:"answer,omitempty"`      // the agreed answer to the operator
+	Summary       string                 `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`    // human-readable reply
+	Executed      bool                   `protobuf:"varint,4,opt,name=executed,proto3" json:"executed,omitempty"` // whether an agreed action ran
+	Rounds        int32                  `protobuf:"varint,5,opt,name=rounds,proto3" json:"rounds,omitempty"`     // deliberation rounds taken
+	Action        string                 `protobuf:"bytes,6,opt,name=action,proto3" json:"action,omitempty"`      // name of the executed/proposed tool, if any
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DecideResponse) Reset() {
+	*x = DecideResponse{}
+	mi := &file_proto_magi_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DecideResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DecideResponse) ProtoMessage() {}
+
+func (x *DecideResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_magi_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DecideResponse.ProtoReflect.Descriptor instead.
+func (*DecideResponse) Descriptor() ([]byte, []int) {
+	return file_proto_magi_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *DecideResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *DecideResponse) GetAnswer() string {
+	if x != nil {
+		return x.Answer
+	}
+	return ""
+}
+
+func (x *DecideResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *DecideResponse) GetExecuted() bool {
+	if x != nil {
+		return x.Executed
+	}
+	return false
+}
+
+func (x *DecideResponse) GetRounds() int32 {
+	if x != nil {
+		return x.Rounds
+	}
+	return 0
+}
+
+func (x *DecideResponse) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
 // ToolSpec advertises an available tool (native or MCP) to a brain.
 type ToolSpec struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -85,7 +213,7 @@ type ToolSpec struct {
 
 func (x *ToolSpec) Reset() {
 	*x = ToolSpec{}
-	mi := &file_proto_magi_proto_msgTypes[0]
+	mi := &file_proto_magi_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -97,7 +225,7 @@ func (x *ToolSpec) String() string {
 func (*ToolSpec) ProtoMessage() {}
 
 func (x *ToolSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[0]
+	mi := &file_proto_magi_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -110,7 +238,7 @@ func (x *ToolSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ToolSpec.ProtoReflect.Descriptor instead.
 func (*ToolSpec) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{0}
+	return file_proto_magi_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ToolSpec) GetName() string {
@@ -145,7 +273,7 @@ type ProposedAction struct {
 
 func (x *ProposedAction) Reset() {
 	*x = ProposedAction{}
-	mi := &file_proto_magi_proto_msgTypes[1]
+	mi := &file_proto_magi_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -157,7 +285,7 @@ func (x *ProposedAction) String() string {
 func (*ProposedAction) ProtoMessage() {}
 
 func (x *ProposedAction) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[1]
+	mi := &file_proto_magi_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -170,7 +298,7 @@ func (x *ProposedAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProposedAction.ProtoReflect.Descriptor instead.
 func (*ProposedAction) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{1}
+	return file_proto_magi_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ProposedAction) GetToolName() string {
@@ -200,7 +328,7 @@ type PeerDissent struct {
 
 func (x *PeerDissent) Reset() {
 	*x = PeerDissent{}
-	mi := &file_proto_magi_proto_msgTypes[2]
+	mi := &file_proto_magi_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -212,7 +340,7 @@ func (x *PeerDissent) String() string {
 func (*PeerDissent) ProtoMessage() {}
 
 func (x *PeerDissent) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[2]
+	mi := &file_proto_magi_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -225,7 +353,7 @@ func (x *PeerDissent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PeerDissent.ProtoReflect.Descriptor instead.
 func (*PeerDissent) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{2}
+	return file_proto_magi_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PeerDissent) GetBrain() string {
@@ -268,7 +396,7 @@ type DeliberateRequest struct {
 
 func (x *DeliberateRequest) Reset() {
 	*x = DeliberateRequest{}
-	mi := &file_proto_magi_proto_msgTypes[3]
+	mi := &file_proto_magi_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -280,7 +408,7 @@ func (x *DeliberateRequest) String() string {
 func (*DeliberateRequest) ProtoMessage() {}
 
 func (x *DeliberateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[3]
+	mi := &file_proto_magi_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -293,7 +421,7 @@ func (x *DeliberateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliberateRequest.ProtoReflect.Descriptor instead.
 func (*DeliberateRequest) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{3}
+	return file_proto_magi_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DeliberateRequest) GetScenario() string {
@@ -339,7 +467,7 @@ type DeliberateResponse struct {
 
 func (x *DeliberateResponse) Reset() {
 	*x = DeliberateResponse{}
-	mi := &file_proto_magi_proto_msgTypes[4]
+	mi := &file_proto_magi_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -351,7 +479,7 @@ func (x *DeliberateResponse) String() string {
 func (*DeliberateResponse) ProtoMessage() {}
 
 func (x *DeliberateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[4]
+	mi := &file_proto_magi_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -364,7 +492,7 @@ func (x *DeliberateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliberateResponse.ProtoReflect.Descriptor instead.
 func (*DeliberateResponse) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{4}
+	return file_proto_magi_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeliberateResponse) GetBrain() string {
@@ -424,7 +552,7 @@ type HealthRequest struct {
 
 func (x *HealthRequest) Reset() {
 	*x = HealthRequest{}
-	mi := &file_proto_magi_proto_msgTypes[5]
+	mi := &file_proto_magi_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -436,7 +564,7 @@ func (x *HealthRequest) String() string {
 func (*HealthRequest) ProtoMessage() {}
 
 func (x *HealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[5]
+	mi := &file_proto_magi_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -449,7 +577,7 @@ func (x *HealthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthRequest.ProtoReflect.Descriptor instead.
 func (*HealthRequest) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{5}
+	return file_proto_magi_proto_rawDescGZIP(), []int{7}
 }
 
 type HealthResponse struct {
@@ -463,7 +591,7 @@ type HealthResponse struct {
 
 func (x *HealthResponse) Reset() {
 	*x = HealthResponse{}
-	mi := &file_proto_magi_proto_msgTypes[6]
+	mi := &file_proto_magi_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -475,7 +603,7 @@ func (x *HealthResponse) String() string {
 func (*HealthResponse) ProtoMessage() {}
 
 func (x *HealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_magi_proto_msgTypes[6]
+	mi := &file_proto_magi_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -488,7 +616,7 @@ func (x *HealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthResponse.ProtoReflect.Descriptor instead.
 func (*HealthResponse) Descriptor() ([]byte, []int) {
-	return file_proto_magi_proto_rawDescGZIP(), []int{6}
+	return file_proto_magi_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HealthResponse) GetBrain() string {
@@ -516,7 +644,16 @@ var File_proto_magi_proto protoreflect.FileDescriptor
 
 const file_proto_magi_proto_rawDesc = "" +
 	"\n" +
-	"\x10proto/magi.proto\x12\x04magi\"a\n" +
+	"\x10proto/magi.proto\x12\x04magi\"+\n" +
+	"\rDecideRequest\x12\x1a\n" +
+	"\bscenario\x18\x01 \x01(\tR\bscenario\"\xa6\x01\n" +
+	"\x0eDecideResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x16\n" +
+	"\x06answer\x18\x02 \x01(\tR\x06answer\x12\x18\n" +
+	"\asummary\x18\x03 \x01(\tR\asummary\x12\x1a\n" +
+	"\bexecuted\x18\x04 \x01(\bR\bexecuted\x12\x16\n" +
+	"\x06rounds\x18\x05 \x01(\x05R\x06rounds\x12\x16\n" +
+	"\x06action\x18\x06 \x01(\tR\x06action\"a\n" +
 	"\bToolSpec\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1f\n" +
@@ -555,7 +692,9 @@ const file_proto_magi_proto_rawDesc = "" +
 	"\x13VERDICT_UNSPECIFIED\x10\x00\x12\x0f\n" +
 	"\vAFFIRMATIVE\x10\x01\x12\f\n" +
 	"\bNEGATIVE\x10\x02\x12\v\n" +
-	"\aABSTAIN\x10\x032}\n" +
+	"\aABSTAIN\x10\x032?\n" +
+	"\bDecision\x123\n" +
+	"\x06Decide\x12\x13.magi.DecideRequest\x1a\x14.magi.DecideResponse2}\n" +
 	"\x05Brain\x12?\n" +
 	"\n" +
 	"Deliberate\x12\x17.magi.DeliberateRequest\x1a\x18.magi.DeliberateResponse\x123\n" +
@@ -574,30 +713,34 @@ func file_proto_magi_proto_rawDescGZIP() []byte {
 }
 
 var file_proto_magi_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_proto_magi_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_proto_magi_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_proto_magi_proto_goTypes = []any{
 	(Verdict)(0),               // 0: magi.Verdict
-	(*ToolSpec)(nil),           // 1: magi.ToolSpec
-	(*ProposedAction)(nil),     // 2: magi.ProposedAction
-	(*PeerDissent)(nil),        // 3: magi.PeerDissent
-	(*DeliberateRequest)(nil),  // 4: magi.DeliberateRequest
-	(*DeliberateResponse)(nil), // 5: magi.DeliberateResponse
-	(*HealthRequest)(nil),      // 6: magi.HealthRequest
-	(*HealthResponse)(nil),     // 7: magi.HealthResponse
+	(*DecideRequest)(nil),      // 1: magi.DecideRequest
+	(*DecideResponse)(nil),     // 2: magi.DecideResponse
+	(*ToolSpec)(nil),           // 3: magi.ToolSpec
+	(*ProposedAction)(nil),     // 4: magi.ProposedAction
+	(*PeerDissent)(nil),        // 5: magi.PeerDissent
+	(*DeliberateRequest)(nil),  // 6: magi.DeliberateRequest
+	(*DeliberateResponse)(nil), // 7: magi.DeliberateResponse
+	(*HealthRequest)(nil),      // 8: magi.HealthRequest
+	(*HealthResponse)(nil),     // 9: magi.HealthResponse
 }
 var file_proto_magi_proto_depIdxs = []int32{
 	0, // 0: magi.PeerDissent.verdict:type_name -> magi.Verdict
-	2, // 1: magi.PeerDissent.proposed_action:type_name -> magi.ProposedAction
-	1, // 2: magi.DeliberateRequest.tools:type_name -> magi.ToolSpec
-	3, // 3: magi.DeliberateRequest.peer_dissent:type_name -> magi.PeerDissent
+	4, // 1: magi.PeerDissent.proposed_action:type_name -> magi.ProposedAction
+	3, // 2: magi.DeliberateRequest.tools:type_name -> magi.ToolSpec
+	5, // 3: magi.DeliberateRequest.peer_dissent:type_name -> magi.PeerDissent
 	0, // 4: magi.DeliberateResponse.verdict:type_name -> magi.Verdict
-	2, // 5: magi.DeliberateResponse.proposed_action:type_name -> magi.ProposedAction
-	4, // 6: magi.Brain.Deliberate:input_type -> magi.DeliberateRequest
-	6, // 7: magi.Brain.Health:input_type -> magi.HealthRequest
-	5, // 8: magi.Brain.Deliberate:output_type -> magi.DeliberateResponse
-	7, // 9: magi.Brain.Health:output_type -> magi.HealthResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
+	4, // 5: magi.DeliberateResponse.proposed_action:type_name -> magi.ProposedAction
+	1, // 6: magi.Decision.Decide:input_type -> magi.DecideRequest
+	6, // 7: magi.Brain.Deliberate:input_type -> magi.DeliberateRequest
+	8, // 8: magi.Brain.Health:input_type -> magi.HealthRequest
+	2, // 9: magi.Decision.Decide:output_type -> magi.DecideResponse
+	7, // 10: magi.Brain.Deliberate:output_type -> magi.DeliberateResponse
+	9, // 11: magi.Brain.Health:output_type -> magi.HealthResponse
+	9, // [9:12] is the sub-list for method output_type
+	6, // [6:9] is the sub-list for method input_type
 	6, // [6:6] is the sub-list for extension type_name
 	6, // [6:6] is the sub-list for extension extendee
 	0, // [0:6] is the sub-list for field type_name
@@ -614,9 +757,9 @@ func file_proto_magi_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_magi_proto_rawDesc), len(file_proto_magi_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   9,
 			NumExtensions: 0,
-			NumServices:   1,
+			NumServices:   2,
 		},
 		GoTypes:           file_proto_magi_proto_goTypes,
 		DependencyIndexes: file_proto_magi_proto_depIdxs,

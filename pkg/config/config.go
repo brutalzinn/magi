@@ -37,6 +37,7 @@ type BrainConfig struct {
 
 type GatewayConfig struct {
 	HTTPAddr string `yaml:"http_addr"`
+	GRPCAddr string `yaml:"grpc_addr"` // Decision service; empty disables it
 }
 
 type ToolsConfig struct {

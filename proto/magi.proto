@@ -4,6 +4,26 @@ package magi;
 
 option go_package = "magi/gen;magipb";
 
+// Decision is Magi's public contract: the gateway serves it so any client — e.g.
+// a Tesseract plugin — can consult the tripartite Magi over gRPC. It wraps a full
+// Protocol 111 deliberation behind a single request/response.
+service Decision {
+  rpc Decide(DecideRequest) returns (DecideResponse);
+}
+
+message DecideRequest {
+  string scenario = 1; // full decision context in natural language
+}
+
+message DecideResponse {
+  string status = 1;   // consensus | veto | deadlock
+  string answer = 2;   // the agreed answer to the operator
+  string summary = 3;  // human-readable reply
+  bool executed = 4;   // whether an agreed action ran
+  int32 rounds = 5;    // deliberation rounds taken
+  string action = 6;   // name of the executed/proposed tool, if any
+}
+
 // Brain is implemented by each of the three Magi microservices (Melchior,
 // Balthasar, Casper). The gateway is a gRPC client to all three.
 service Brain {

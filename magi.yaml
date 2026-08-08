@@ -27,6 +27,7 @@ brains:
 
 gateway:
   http_addr: ":8111"   # avoids 80/443/3000/8000/8080 (in use); 8111 nods to Protocol 111
+  grpc_addr: ":50111"  # Magi's public Decision gRPC — a Tesseract plugin dials this to consult the Magi
 
 tools:
   # Magi is the gatekeeper: only tools listed here are advertised to the brains.
