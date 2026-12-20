@@ -61,8 +61,9 @@ func main() {
 	orch := consensus.New(clients, reg, cfg.Consensus.MaxRounds, func(e consensus.Event) {
 		h.broadcast(e)
 	})
+	runner := consensus.NewScenarioQueue(orch, 32)
 
-	if stop := serveDecision(grpcAddr(cfg), orch); stop != nil {
+	if stop := serveDecision(grpcAddr(cfg), runner); stop != nil {
 		defer stop()
 	}
 
@@ -95,7 +96,7 @@ func main() {
 		}
 		ctx, cancel := context.WithTimeout(c.Context(), cfg.RequestTimeoutDuration())
 		defer cancel()
-		out, err := orch.Run(ctx, body.Scenario)
+		out, err := runner.Run(ctx, body.Scenario)
 		if err != nil {
 			return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": err.Error()})
 		}
@@ -143,7 +144,7 @@ func main() {
 
 // serveDecision starts Magi's public Decision gRPC (a text scenario in, a verdict
 // out) in the background. Empty addr disables it; returns a graceful-stop func.
-func serveDecision(addr string, orch *consensus.Orchestrator) func() {
+func serveDecision(addr string, runner decision.Decider) func() {
 	if addr == "" {
 		return nil
 	}
@@ -152,9 +153,9 @@ func serveDecision(addr string, orch *consensus.Orchestrator) func() {
 		log.Fatalf("gateway: decision listen %s: %v", addr, err)
 	}
 	gs := grpc.NewServer()
-	decision.NewServer(orch).Register(gs)
+	decision.NewServer(runner).Register(gs)
 	go func() {
-		log.Printf("[gateway] Decision gRPC on %s (a Tesseract plugin dials this)", addr)
+		log.Printf("[gateway] Decision gRPC on %s (focus-helper dials this)", addr)
 		if err := gs.Serve(lis); err != nil {
 			log.Printf("gateway: decision serve: %v", err)
 		}

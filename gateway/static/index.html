@@ -3,7 +3,16 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8" />
 <title>MAGI — Protocol 111</title>
+<script>
+  try {
+    const t = localStorage.getItem('magi-theme');
+    if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+  } catch {}
+</script>
 <link rel="icon" href="data:," />
 
 <!-- React Flow styles (reused lib for the live packet graph) -->
@@ -11,19 +20,59 @@
 
 <style>
   :root {
+    color-scheme: light dark;
     --bg: #0f1115; --panel: #161a20; --panel2: #1b2028; --line: #262c36;
     --text: #c7ccd4; --muted: #838b98;
     --aff: #4b7f6a; --neg: #9a6b4b; --abs: #5b6270; --gw: #5a6b8c;
+    --code-bg: #0b0d11; --hover: #12161c; --sel: #171d26; --user-bg: #222a36;
+    --node-hover: #232a35; --btn-fg: #0f1115;
+    --scroll-track: #0b0d11; --scroll-thumb: #3f4a5a; --scroll-thumb-hover: #5a687c;
+    --graph-grid: #262c36; --edge-idle: #39414d; --edge-in: #7ee0a6; --edge-out: #8ab4ff;
+    --log-function: #ffe08a; --log-function-lvl: #f0c674;
+    --log-decision: #a8f0c0; --log-decision-lvl: #7ee0a6;
+    --log-verdict: #8ab4ff; --log-input: #c792ea; --log-warn: #e3b341; --log-error: #ff7b72;
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font: 14px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif; }
-  #root { height: 100%; }
-  .app { display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: auto 1fr;
-    height: 100%; gap: 1px; background: var(--line); }
-  .bar { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px;
-    padding: 10px 16px; background: var(--panel); }
-  .bar h1 { font-size: 15px; letter-spacing: 3px; margin: 0; font-weight: 600; }
+  :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f5f6f8; --panel: #ffffff; --panel2: #eef1f5; --line: #d5dbe3;
+      --text: #1b222c; --muted: #5d6878;
+      --aff: #2f7a5a; --neg: #9a5528; --abs: #667085; --gw: #4b67a1;
+      --code-bg: #f0f2f5; --hover: #e8ecf2; --sel: #dde5f0; --user-bg: #dfe8f5;
+      --node-hover: #e8ecf2; --btn-fg: #ffffff;
+      --scroll-track: #eef1f5; --scroll-thumb: #b3becd; --scroll-thumb-hover: #8e9db1;
+      --graph-grid: #dfe4eb; --edge-idle: #aab4c2; --edge-in: #2e8b57; --edge-out: #3b6fc4;
+      --log-function: #8a5a00; --log-function-lvl: #946200;
+      --log-decision: #146c43; --log-decision-lvl: #146c43;
+      --log-verdict: #2b5ea8; --log-input: #6f42a0; --log-warn: #8a5a00; --log-error: #b02a2a;
+    }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      color-scheme: light;
+      --bg: #f5f6f8; --panel: #ffffff; --panel2: #eef1f5; --line: #d5dbe3;
+      --text: #1b222c; --muted: #5d6878;
+      --aff: #2f7a5a; --neg: #9a5528; --abs: #667085; --gw: #4b67a1;
+      --code-bg: #f0f2f5; --hover: #e8ecf2; --sel: #dde5f0; --user-bg: #dfe8f5;
+      --node-hover: #e8ecf2; --btn-fg: #ffffff;
+      --scroll-track: #eef1f5; --scroll-thumb: #b3becd; --scroll-thumb-hover: #8e9db1;
+      --graph-grid: #dfe4eb; --edge-idle: #aab4c2; --edge-in: #2e8b57; --edge-out: #3b6fc4;
+      --log-function: #8a5a00; --log-function-lvl: #946200;
+      --log-decision: #146c43; --log-decision-lvl: #146c43;
+      --log-verdict: #2b5ea8; --log-input: #6f42a0; --log-warn: #8a5a00; --log-error: #b02a2a;
+    }
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+  *::-webkit-scrollbar { width: 11px; height: 11px; }
+  *::-webkit-scrollbar-track { background: var(--scroll-track); }
+  *::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid var(--scroll-track); border-radius: 8px; }
+  *::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  html, body { margin: 0; min-height: 100%; height: auto; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif; overflow-y: scroll;
+    -webkit-overflow-scrolling: touch; }
+  #root { min-height: 100vh; }
+  .app { display: flex; flex-direction: column; min-height: 100vh; gap: 1px; background: var(--line); }
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 8px 12px; padding: 10px 12px; background: var(--panel); }
+  .bar h1 { font-size: 13px; letter-spacing: 2px; margin: 0; font-weight: 600; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--abs); display: inline-block; }
   .dot.on { background: var(--aff); }
   .badge { margin-left: auto; padding: 3px 10px; border: 1px solid var(--line);
@@ -33,30 +82,37 @@
   .badge.deadlock { color: var(--abs); }
   .badge.deliberating { color: var(--gw); border-color: var(--gw); }
   .toggle { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .themeSel { background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    padding: 4px 6px; border-radius: 4px; font-size: 11px; }
 
-  .left { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
-  .graphwrap { flex: 1; min-height: 0; position: relative; }
-  .packets { height: 250px; border-top: 1px solid var(--line); background: #0b0d11; display: flex; flex-direction: column; }
+  .left { display: flex; flex-direction: column; min-width: 0; background: var(--bg); }
+  .graphwrap { position: relative; width: 100%; height: 44vh; min-height: 280px; }
+  .graphscroll { width: 100%; height: 100%; overflow: scroll; scrollbar-gutter: stable; }
+  .graphcanvas { width: 780px; height: 440px; }
+  .packets { border-top: 1px solid var(--line); background: var(--code-bg); display: flex; flex-direction: column;
+    max-height: 58vh; min-height: 0; }
   .phead { padding: 6px 10px; font-size: 11px; letter-spacing: 1px; color: var(--muted);
     border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
-  .pbody { flex: 1; display: flex; min-height: 0; }
-  .plist { flex: 1.3; overflow-y: auto; padding: 3px 0; min-width: 0;
-    font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .pdetail { flex: 1; overflow: auto; padding: 8px 10px; border-left: 1px solid var(--line);
+  .pbody { display: flex; flex-direction: column; min-height: 0; }
+  .plist { overflow-y: scroll; max-height: 230px; padding: 3px 0; min-width: 0;
+    font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; scrollbar-gutter: stable; }
+  .pdetail { overflow: scroll; max-height: 170px; padding: 8px 10px; border-top: 1px solid var(--line);
     min-width: 0; color: var(--muted); white-space: pre-wrap; word-break: break-word;
-    font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
-  .pkt { display: flex; gap: 8px; padding: 1px 10px; cursor: pointer; }
-  .pkt:hover { background: #12161c; }
-  .pkt.sel { background: #171d26; }
+    font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; scrollbar-gutter: stable; }
+  .pkt { display: flex; gap: 6px; padding: 2px 8px; cursor: pointer; align-items: flex-start; }
+  .pkt:hover { background: var(--hover); }
+  .pkt.sel { background: var(--sel); }
+  .pkt .at { flex: none; width: 116px; color: var(--muted); opacity: 0.72; font-size: 9.5px; white-space: nowrap; }
   .pkt .dir { flex: none; width: 12px; text-align: center; }
   .pkt.out .dir { color: var(--gw); }
   .pkt.in .dir { color: var(--aff); }
   .pkt.sys .dir { color: var(--muted); }
-  .pkt .who { flex: none; width: 72px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pkt .body { flex: 1; color: var(--text); opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pkt .who { flex: none; width: 58px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pkt .body { flex: 1; min-width: 0; color: var(--text); opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pkt .tag { color: var(--muted); margin-right: 4px; }
   .dhead { color: var(--text); opacity: 0.9; margin-bottom: 6px; }
-  .panels { background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+
+  .panels { background: var(--panel); display: flex; flex-direction: column; min-width: 0; }
   .cards { display: flex; flex-direction: column; gap: 1px; background: var(--line); }
   .card { background: var(--panel2); padding: 10px 12px; }
   .card .name { font-size: 12px; letter-spacing: 1px; color: var(--muted); }
@@ -70,36 +126,91 @@
   .reason { color: var(--muted); font-size: 12.5px; margin-top: 3px; }
   .tool { color: var(--gw); font-size: 12px; }
 
-  .chat { flex: 1; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
-  .thread { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-  .msg { padding: 8px 10px; border-radius: 6px; max-width: 90%; white-space: pre-wrap; }
-  .msg.user { align-self: flex-end; background: #222a36; }
+  .console { height: 340px; display: flex; flex-direction: column; min-height: 0;
+    border-top: 2px solid var(--line); background: var(--code-bg); }
+  .chead { padding: 6px 10px; font-size: 11px; letter-spacing: 1px; color: var(--muted);
+    border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; }
+  .ctools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px;
+    border-bottom: 1px solid var(--line); background: var(--panel); }
+  .ctools input[type=search] { flex: 1; min-width: 110px; background: var(--bg); border: 1px solid var(--line);
+    color: var(--text); padding: 5px 7px; border-radius: 4px; outline: none; font-size: 12px; }
+  .ctools select { background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    padding: 5px; border-radius: 4px; font-size: 12px; }
+  .ctools button { background: var(--panel2); border: 1px solid var(--line); color: var(--text);
+    padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  .ctools button:hover { border-color: var(--muted); }
+  .ctools .toggle { font-size: 11px; gap: 4px; }
+  .clist { flex: 1; overflow-y: scroll; padding: 3px 0; scrollbar-gutter: stable;
+    font: 11px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .clog { display: flex; gap: 6px; padding: 1px 8px; align-items: flex-start; }
+  .clog .cat { flex: none; width: 116px; color: var(--muted); opacity: 0.72; font-size: 9.5px; white-space: nowrap; }
+  .clog .lvl { flex: none; width: 54px; color: var(--muted); text-transform: uppercase; font-size: 9.5px; padding-top: 1px; }
+  .clog .txt { flex: 1; min-width: 0; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .clog.function .lvl { color: var(--log-function-lvl); }
+  .clog.function .txt { color: var(--log-function); }
+  .clog.decision .lvl { color: var(--log-decision-lvl); }
+  .clog.decision .txt { color: var(--log-decision); }
+  .clog.verdict .lvl { color: var(--log-verdict); }
+  .clog.input .lvl { color: var(--log-input); }
+  .clog.warn .lvl { color: var(--log-warn); }
+  .clog.error .lvl, .clog.error .txt { color: var(--log-error); }
+
+  .chat { display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); }
+  .thread { min-height: 180px; max-height: 45vh; overflow-y: scroll; padding: 12px; scrollbar-gutter: stable;
+    display: flex; flex-direction: column; gap: 8px; }
+  .msg { padding: 8px 10px; border-radius: 6px; max-width: 96%; white-space: pre-wrap; word-break: break-word; }
+  .msg .at { display: block; margin-bottom: 2px; color: var(--muted); opacity: 0.75; font-size: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .msg.user { align-self: flex-end; background: var(--user-bg); }
   .msg.magi { align-self: flex-start; background: var(--panel2); border: 1px solid var(--line); }
   .msg.sys { align-self: center; color: var(--muted); font-size: 12px; background: transparent; }
-  .compose { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
-  .compose input { flex: 1; background: var(--bg); border: 1px solid var(--line); color: var(--text);
-    padding: 8px 10px; border-radius: 6px; outline: none; }
-  .compose button { background: var(--gw); border: none; color: #0f1115; padding: 8px 16px;
+  .compose { position: sticky; bottom: 0; z-index: 10; display: flex; gap: 8px; padding: 10px;
+    border-top: 1px solid var(--line); background: var(--panel); }
+  .compose input { flex: 1; min-width: 0; background: var(--bg); border: 1px solid var(--line); color: var(--text);
+    padding: 10px 10px; border-radius: 6px; outline: none; font-size: 16px; }
+  .compose button { flex: none; background: var(--gw); border: none; color: var(--btn-fg); padding: 10px 16px;
     border-radius: 6px; cursor: pointer; font-weight: 600; }
   .compose button:disabled { opacity: 0.5; cursor: default; }
 
   .react-flow__attribution { display: none; }
+  .react-flow__background path { stroke: var(--graph-grid) !important; }
+  .react-flow__controls { background: var(--panel); border: 1px solid var(--line); box-shadow: none; }
+  .react-flow__controls button { background: var(--panel2); border-bottom: 1px solid var(--line); color: var(--text); fill: var(--text); }
+  .react-flow__controls button:hover { background: var(--node-hover); }
 
-  /* Responsive — stack to a single scrollable column on tablets/phones. */
-  @media (max-width: 820px) {
-    html, body { height: auto; }
-    .app { grid-template-columns: 1fr; grid-template-rows: auto auto auto; height: auto; min-height: 100vh; }
-    .bar { grid-column: 1 / -1; flex-wrap: wrap; gap: 8px 12px; }
-    .graphwrap { height: 44vh; }
-    .packets { height: 30vh; }
-    .panels { min-height: 0; }
-    .chat { min-height: 52vh; }
+  @media (max-width: 390px) {
+    .pkt .at, .clog .cat { width: 102px; font-size: 9px; }
+    .pkt .who { width: 48px; }
+    .clog .lvl { width: 46px; font-size: 9px; }
   }
-  @media (max-width: 480px) {
-    .bar h1 { font-size: 13px; letter-spacing: 2px; }
-    .graphwrap { height: 40vh; }
-    .pkt .who { width: 60px; }
-    .msg { max-width: 96%; }
+
+  /* Desktop layout — mobile-first above, expanded here. */
+  @media (min-width: 900px) {
+    html, body { height: 100%; overflow: hidden; }
+    #root { height: 100%; }
+    .app { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr); height: 100%; min-height: 0; }
+    .bar { position: static; grid-column: 1 / 3; flex-wrap: nowrap; gap: 16px; padding: 10px 16px; }
+    .bar h1 { font-size: 15px; letter-spacing: 3px; }
+    .left { min-height: 0; overflow: hidden; }
+    .graphwrap { flex: 1; height: auto; min-height: 0; overflow: hidden; }
+    .graphscroll { overflow: hidden; }
+    .graphcanvas { width: 100%; height: 100%; }
+    .packets { height: 250px; max-height: none; flex: none; }
+    .pbody { flex: 1; flex-direction: row; }
+    .plist { flex: 1.3; max-height: none; }
+    .pdetail { flex: 1; max-height: none; border-top: none; border-left: 1px solid var(--line); }
+    .pkt .at, .clog .cat { width: 132px; font-size: 10.5px; }
+    .pkt .who { width: 72px; }
+    .panels { min-height: 0; overflow: hidden; }
+    .console { height: 260px; flex: none; }
+    .clog .cat { width: 132px; font-size: 10.5px; }
+    .clog .lvl { width: 62px; font-size: 10px; }
+    .chat { flex: 1; min-height: 0; }
+    .thread { min-height: 0; max-height: none; flex: 1; }
+    .msg { max-width: 90%; }
+    .compose { position: static; }
+    .compose input { font-size: 14px; }
   }
 </style>
 </head>
@@ -123,7 +234,7 @@
 <script type="module">
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ReactFlow, Background, getBezierPath } from '@xyflow/react';
+import { ReactFlow, Background, Controls, getBezierPath } from '@xyflow/react';
 import htm from 'htm';
 
 const html = htm.bind(React.createElement);
@@ -133,10 +244,10 @@ const html = htm.bind(React.createElement);
 function PacketEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data }) {
   const [edgePath] = getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition });
   const pid = `pkt-${id}`;
-  const wire = (data && data.color) || '#39414d';
+  const wire = (data && data.color) || 'var(--edge-idle)';
   const active = data && data.active;
   const back = data && data.dir === 'in';
-  const dot = back ? '#7ee0a6' : '#8ab4ff'; // green returning, blue outgoing
+  const dot = back ? 'var(--edge-in)' : 'var(--edge-out)'; // green returning, blue outgoing
   const kp = back ? '1;0' : '0;1';
   return html`
     <g>
@@ -148,7 +259,7 @@ function PacketEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, ta
           <circle r="3" fill="#ffffff" />
           ${data && data.label && html`
             <text x="10" y="-9" fontSize="11" fontFamily="ui-monospace, Menlo, monospace"
-              fill="#e6ebf2" stroke="#0b0d11" strokeWidth="3" paintOrder="stroke">${data.label}</text>`}
+              fill="var(--text)" stroke="var(--bg)" strokeWidth="3" paintOrder="stroke">${data.label}</text>`}
           <animateMotion dur="1.4s" repeatCount="indefinite" keyPoints=${kp} keyTimes="0;1" calcMode="linear">
             <mpath href=${'#' + pid} />
           </animateMotion>
@@ -159,7 +270,11 @@ const edgeTypes = { packet: PacketEdge };
 const BRAINS = ['melchior', 'balthasar', 'casper'];
 const TITLE = { melchior: 'MELCHIOR · Logic', balthasar: 'BALTHASAR · Protect', casper: 'CASPER · Linear' };
 const COLOR = { AFFIRMATIVE: 'var(--aff)', NEGATIVE: 'var(--neg)', ABSTAIN: 'var(--abs)', PENDING: 'var(--abs)' };
-const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function formatStamp(d = new Date()) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
 
 const NODE_POS = {
   gateway: { x: 250, y: 20 },
@@ -182,27 +297,52 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
-  const [motion, setMotion] = useState(!prefersReduced);
+  const [motion, setMotion] = useState(true);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('magi-theme') || 'auto'; } catch { return 'auto'; }
+  });
   // edgeDir[brain]: 'idle' | 'out' (gateway->brain) | 'in' (brain->gateway) | 'settled'
   const [edgeDir, setEdgeDir] = useState({});
   const [edgeLabel, setEdgeLabel] = useState({});
   const [packets, setPackets] = useState([]);
   const [selectedPkt, setSelectedPkt] = useState(null);
+  const [consoleLines, setConsoleLines] = useState([]);
+  const [consoleQuery, setConsoleQuery] = useState('');
+  const [consoleLevel, setConsoleLevel] = useState('all');
+  const [consoleFollow, setConsoleFollow] = useState(true);
   const threadRef = useRef(null);
   const plogRef = useRef(null);
+  const consoleRef = useRef(null);
+  const flowRef = useRef(null);
   const pktId = useRef(0);
+  const logId = useRef(0);
 
   const pushPkt = useCallback((dir, who, type, summary, full) => setPackets((p) => {
-    const next = [...p, { id: ++pktId.current, dir, who, type, summary: summary || '', full }];
+    const next = [...p, { id: ++pktId.current, at: formatStamp(), dir, who, type, summary: summary || '', full }];
     return next.length > 200 ? next.slice(next.length - 200) : next;
   }), []);
 
-  const pushMsg = useCallback((role, text) => setMessages((m) => [...m, { role, text }]), []);
+  const pushMsg = useCallback((role, text) => setMessages((m) => {
+    const last = m[m.length - 1];
+    if (last && last.role === role && last.text === text) return m;
+    return [...m, { role, text, at: formatStamp() }];
+  }), []);
+  const pushConsole = useCallback((level, text) => setConsoleLines((lines) => {
+    const next = [...lines, { id: ++logId.current, at: formatStamp(), level, text }];
+    return next.length > 1000 ? next.slice(next.length - 1000) : next;
+  }), []);
   const settleAll = useCallback(() => setEdgeDir((s) => {
     const n = { ...s };
     for (const k of Object.keys(n)) if (n[k] === 'out' || n[k] === 'in') n[k] = 'settled';
     return n;
   }), []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+    else delete root.dataset.theme;
+    try { localStorage.setItem('magi-theme', theme); } catch {}
+  }, [theme]);
 
   useEffect(() => {
     if (threadRef.current) threadRef.current.scrollTop = threadRef.current.scrollHeight;
@@ -213,16 +353,32 @@ function App() {
   }, [packets]);
 
   useEffect(() => {
+    if (consoleFollow && consoleRef.current) consoleRef.current.scrollTop = consoleRef.current.scrollHeight;
+  }, [consoleLines, consoleQuery, consoleLevel, consoleFollow]);
+
+  useEffect(() => {
+    const refocus = () => setTimeout(() => {
+      try { flowRef.current?.fitView?.({ padding: 0.22 }); } catch {}
+    }, 80);
+    window.addEventListener('resize', refocus);
+    return () => window.removeEventListener('resize', refocus);
+  }, []);
+
+  useEffect(() => {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${proto}://${location.host}/ws`);
-    ws.onopen = () => setConnected(true);
-    ws.onclose = () => setConnected(false);
-    ws.onmessage = (e) => {
+    let ws, retry, stopped = false;
+    const connect = () => {
+      ws = new WebSocket(`${proto}://${location.host}/ws`);
+      ws.onopen = () => { setConnected(true); pushConsole('info', 'websocket connected'); };
+      ws.onclose = () => { setConnected(false); if (!stopped) { pushConsole('warn', 'websocket disconnected — reconnecting'); retry = setTimeout(connect, 1000); } };
+      ws.onerror = () => ws.close();
+      ws.onmessage = (e) => {
       let ev; try { ev = JSON.parse(e.data); } catch { return; }
       switch (ev.type) {
         case 'round_start':
           setStatus('deliberating'); setRound(ev.round); setBrains(blankBrains()); setEdgeDir({}); setEdgeLabel({});
           pushPkt('sys', '—', `ROUND ${ev.round}`, 'deliberation started', { event: 'round_start', round: ev.round });
+          pushConsole('info', `round ${ev.round} started`);
           break;
         case 'dispatch': { // packet gateway -> brain
           setEdgeDir((s) => ({ ...s, [ev.brain]: 'out' }));
@@ -230,6 +386,7 @@ function App() {
           const sc = (full && full.scenario) || '';
           setEdgeLabel((s) => ({ ...s, [ev.brain]: String(sc).slice(0, 16) || 'query' }));
           pushPkt('out', ev.brain, 'DISPATCH', `round ${(full && full.round) || ev.round} · ${String(sc).slice(0, 44)}`, full);
+          pushConsole('info', `dispatch -> ${ev.brain}: round ${(full && full.round) || ev.round}${sc ? ` prompt=${JSON.stringify(sc)}` : ''}`);
           break;
         }
         case 'verdict': { // packet brain -> gateway
@@ -242,44 +399,61 @@ function App() {
           const full = { brain: ev.brain, verdict: ev.verdict, confidence: ev.confidence,
             reasoning: ev.reasoning, action: { tool_name: ev.tool || '', args } };
           pushPkt('in', ev.brain, 'VERDICT', `${ev.verdict} conf=${ev.confidence} → ${ev.tool || '-'}`, full);
+          pushConsole('verdict', `${ev.brain}: ${ev.verdict} conf=${ev.confidence} answer=${JSON.stringify(ev.answer || '')} reasoning=${JSON.stringify(ev.reasoning || '')}${ev.tool ? ` function=${ev.tool} args=${ev.args || '{}'}` : ''}`);
           break;
         }
         case 'consensus': setStatus('consensus'); settleAll();
-          pushPkt('sys', '111', 'CONSENSUS', `round ${ev.round} → ${ev.tool || '(none)'}`, ev); break;
+          pushPkt('sys', '111', 'CONSENSUS', `round ${ev.round} → ${ev.tool || '(none)'}`, ev);
+          pushConsole('decision', `CONSENSUS round ${ev.round}: answer=${JSON.stringify(ev.answer || '')}${ev.tool ? ` -> ${ev.tool} args=${ev.args || '{}'}` : ''}`);
+          break;
         case 'veto': setStatus('veto'); settleAll();
-          pushPkt('sys', 'balthasar', 'VETO', ev.message, ev); pushMsg('sys', 'Balthasar protective veto'); break;
+          pushPkt('sys', 'balthasar', 'VETO', ev.message, ev);
+          pushConsole('decision', `VETO round ${ev.round}: ${ev.message || ''}`);
+          pushMsg('sys', 'Balthasar protective veto'); break;
         case 'deadlock': setStatus('deadlock'); settleAll();
-          pushPkt('sys', '—', 'DEADLOCK', ev.message, ev); break;
+          pushPkt('sys', '—', 'DEADLOCK', ev.message, ev);
+          pushConsole('decision', `DEADLOCK round ${ev.round}: ${ev.message || ''}`);
+          break;
         case 'action':
           pushPkt('sys', 'exec', 'ACTION', `${ev.tool}: ${String(ev.message || '').slice(0, 40)}`, ev);
+          pushConsole('function', `CALL ${ev.tool}(${ev.args || '{}'}) -> ${ev.message || ''}`);
           pushMsg('sys', `action · ${ev.tool}: ${ev.message || ''}`); break;
         case 'notify':
           pushPkt('sys', 'exec', 'NOTIFY', String(ev.message || '').slice(0, 50), ev);
+          pushConsole('function', `CALL ${ev.tool || 'notify'}(${JSON.stringify(ev.message || '')})`);
           pushMsg('sys', `notify · ${ev.message || ''}`); break;
-        case 'final': pushPkt('sys', '111', 'FINAL', String(ev.message || '').slice(0, 50), ev); break;
+        case 'final':
+          pushPkt('sys', '111', 'FINAL', String(ev.message || '').slice(0, 50), ev);
+          pushConsole('decision', `FINAL round ${ev.round}: ${ev.message || ''}`);
+          break;
         default: break;
       }
     };
-    return () => ws.close();
-  }, [pushMsg, settleAll, pushPkt]);
+    };
+    connect();
+    return () => { stopped = true; clearTimeout(retry); if (ws) ws.close(); };
+  }, [pushMsg, settleAll, pushPkt, pushConsole]);
 
   const send = useCallback(async () => {
     const scenario = input.trim();
     if (!scenario || busy) return;
     setInput(''); setBusy(true); pushMsg('user', scenario);
+    pushConsole('input', `prompt: ${scenario}`);
     try {
       const r = await fetch('/api/deliberate', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ scenario }),
       });
       const out = await r.json();
-      pushMsg('magi', out.summary || out.error || '(no response)');
+      if (out.error) { pushMsg('sys', 'error: ' + out.error); pushConsole('error', 'error: ' + out.error); }
+      else pushConsole('decision', `HTTP response: ${out.summary || out.status || '(ok)'}`);
     } catch (err) {
       pushMsg('sys', 'error: ' + err.message);
+      pushConsole('error', 'error: ' + err.message);
     } finally {
       setBusy(false);
     }
-  }, [input, busy, pushMsg]);
+  }, [input, busy, pushMsg, pushConsole]);
 
   // Build graph nodes/edges from state.
   const nodeBorder = (id) => {
@@ -305,17 +479,23 @@ function App() {
     const active = motion && (dir === 'out' || dir === 'in');
     const color = dir === 'out' ? 'var(--gw)'
       : (dir === 'in' || dir === 'settled') ? COLOR[brains[b].verdict]
-      : '#39414d';
+      : 'var(--edge-idle)';
     return {
       id: `e-${b}`, source: 'gateway', target: b, type: 'packet',
       data: { active, dir, color, label: active ? (edgeLabel[b] || '') : '', sw: dir === 'idle' ? 1.5 : 2.5 },
     };
   });
 
+  const LOG_LEVELS = ['all', 'info', 'verdict', 'function', 'decision', 'input', 'warn', 'error'];
+  const q = consoleQuery.trim().toLowerCase();
+  const shownConsole = consoleLines.filter((l) =>
+    (consoleLevel === 'all' || l.level === consoleLevel) &&
+    (!q || l.text.toLowerCase().includes(q) || l.level.includes(q)));
+
   // Wireshark-style detail: the selected (or latest) packet's full contents.
   const selPkt = packets.find((p) => p.id === selectedPkt) || packets[packets.length - 1];
   const detail = selPkt
-    ? html`<div class="dhead">${selPkt.dir === 'out' ? `gateway ▶ ${selPkt.who}` : selPkt.dir === 'in' ? `${selPkt.who} ◀ gateway` : selPkt.who} · ${selPkt.type}</div>${typeof selPkt.full === 'string' ? selPkt.full : JSON.stringify(selPkt.full, null, 2)}`
+    ? html`<div class="dhead">[${selPkt.at}] ${selPkt.dir === 'out' ? `gateway ▶ ${selPkt.who}` : selPkt.dir === 'in' ? `${selPkt.who} ◀ gateway` : selPkt.who} · ${selPkt.type}</div>${typeof selPkt.full === 'string' ? selPkt.full : JSON.stringify(selPkt.full, null, 2)}`
     : 'waiting for packets…';
 
   return html`
@@ -325,15 +505,28 @@ function App() {
         <span class="dot ${connected ? 'on' : ''}" title=${connected ? 'connected' : 'offline'}></span>
         <span style=${{ color: 'var(--muted)', fontSize: 12 }}>${status === 'deliberating' ? `round ${round}` : status}</span>
         <label class="toggle"><input type="checkbox" checked=${motion} onChange=${(e) => setMotion(e.target.checked)} /> motion</label>
+        <select class="themeSel" value=${theme} onChange=${(e) => setTheme(e.target.value)} title="Theme">
+          <option value="auto">system theme</option>
+          <option value="dark">dark</option>
+          <option value="light">white</option>
+        </select>
         <span class="badge ${status}">${status === 'idle' ? 'awaiting scenario' : status.toUpperCase()}</span>
       </div>
 
       <div class="left">
         <div class="graphwrap">
-          <${ReactFlow} nodes=${nodes} edges=${edges} edgeTypes=${edgeTypes} fitView proOptions=${{ hideAttribution: true }}
-            nodesDraggable=${false} nodesConnectable=${false} elementsSelectable=${false} panOnDrag=${true} zoomOnScroll=${true}>
-            <${Background} color="#262c36" gap=${20} />
-          <//>
+          <div class="graphscroll">
+            <div class="graphcanvas">
+              <${ReactFlow} nodes=${nodes} edges=${edges} edgeTypes=${edgeTypes} fitView
+                fitViewOptions=${{ padding: 0.22 }} minZoom=${0.4} maxZoom=${1.8}
+                onInit=${(inst) => { flowRef.current = inst; setTimeout(() => { try { inst.fitView({ padding: 0.22 }); } catch {} }, 80); }}
+                proOptions=${{ hideAttribution: true }}
+                nodesDraggable=${false} nodesConnectable=${false} elementsSelectable=${false} panOnDrag=${true} zoomOnScroll=${true}>
+                <${Background} color="var(--graph-grid)" gap=${20} />
+                <${Controls} showInteractive=${false} />
+              <//>
+            </div>
+          </div>
         </div>
         <div class="packets">
           <div class="phead"><span>PACKET INSPECTOR · gRPC gateway ⇄ brains</span><span>${packets.length} pkts</span></div>
@@ -341,6 +534,7 @@ function App() {
             <div class="plist" ref=${plogRef}>
               ${packets.map((p) => html`
                 <div class="pkt ${p.dir} ${p.id === selectedPkt ? 'sel' : ''}" key=${p.id} onClick=${() => setSelectedPkt(p.id)}>
+                  <span class="at">${p.at}</span>
                   <span class="dir">${p.dir === 'out' ? '▶' : p.dir === 'in' ? '◀' : '·'}</span>
                   <span class="who">${p.who}</span>
                   <span class="body"><span class="tag">${p.type}</span>${p.summary}</span>
@@ -366,10 +560,31 @@ function App() {
             </div>`)}
         </div>
 
+        <div class="console">
+          <div class="chead"><span>CONSOLE · realtime logs</span><span>${shownConsole.length}/${consoleLines.length} lines</span></div>
+          <div class="ctools">
+            <input type="search" placeholder="filter logs…" value=${consoleQuery} onChange=${(e) => setConsoleQuery(e.target.value)} />
+            <select value=${consoleLevel} onChange=${(e) => setConsoleLevel(e.target.value)}>
+              ${LOG_LEVELS.map((lv) => html`<option value=${lv} key=${lv}>${lv === 'all' ? 'all levels' : lv}</option>`)}
+            </select>
+            <label class="toggle"><input type="checkbox" checked=${consoleFollow} onChange=${(e) => setConsoleFollow(e.target.checked)} /> follow</label>
+            <button onClick=${() => navigator.clipboard?.writeText(shownConsole.map((l) => `${l.at} [${l.level}] ${l.text}`).join('\n'))}>copy</button>
+            <button onClick=${() => setConsoleLines([])}>clear</button>
+          </div>
+          <div class="clist" ref=${consoleRef} onScroll=${(e) => {
+            const el = e.currentTarget;
+            setConsoleFollow(el.scrollTop + el.clientHeight >= el.scrollHeight - 20);
+          }}>
+            ${consoleLines.length === 0 && html`<div class="clog info"><span class="cat">${formatStamp()}</span><span class="lvl">info</span><span class="txt">waiting for activity…</span></div>`}
+            ${consoleLines.length > 0 && shownConsole.length === 0 && html`<div class="clog info"><span class="cat">${formatStamp()}</span><span class="lvl">info</span><span class="txt">no lines match filter</span></div>`}
+            ${shownConsole.map((l) => html`<div class="clog ${l.level}" key=${l.id}><span class="cat">${l.at}</span><span class="lvl">${l.level}</span><span class="txt">${l.text}</span></div>`)}
+          </div>
+        </div>
+
         <div class="chat">
           <div class="thread" ref=${threadRef}>
             ${messages.length === 0 && html`<div class="msg sys">Describe your current scenario. The three Magi will deliberate and, on unanimous Protocol 111, act.</div>`}
-            ${messages.map((m, i) => html`<div class="msg ${m.role}" key=${i}>${m.text}</div>`)}
+            ${messages.map((m, i) => html`<div class="msg ${m.role}" key=${i}><span class="at">${m.at}</span>${m.text}</div>`)}
           </div>
           <div class="compose">
             <input value=${input} placeholder="Describe your scenario…" disabled=${busy}
