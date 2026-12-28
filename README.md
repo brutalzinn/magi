@@ -59,6 +59,12 @@ Then open **http://localhost:8111**. `Ctrl-C` stops everything.
 - Every call is stateless (one turn): the model is explicitly told it has no memory of earlier
   interactions and must judge only the scenario in this turn (no history is sent).
 
+- Mobile-first dashboard: one screen shows the live chart on top and a single unified chat below —
+  every text event (rounds, each agent's verdict with its model, consensus/veto/deadlock, tool
+  calls, notifications, errors) is a chat message; the packet inspector, cards and console are
+  desktop-only. Buttons are >=44px touch targets and the chat input is pinned at the bottom.
+  Desktop (>=900px) keeps the full trace layout (graph, packet inspector, cards, console, chat).
+
 ## Settings in the dashboard
 
 Click **settings** in the dashboard bar to pick a model per agent (Melchior, Balthasar, Casper
