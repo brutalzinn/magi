@@ -70,6 +70,21 @@ func ByName(name string) (Persona, bool) {
 	}
 }
 
+// OneTurnRule is the stateless contract injected into every system prompt:
+// MAGI keeps no context between calls, so the model must judge only the
+// scenario of the current single turn.
+const OneTurnRule = `ONE TURN ONLY — you are stateless. Every MAGI interaction is a single, isolated turn: you have
+no memory of any earlier or later interaction, no chat history with the operator, and no shared
+context with the other Magi beyond the dissent text shown to you in this turn. Nothing you said
+before is visible now and nothing you say now is remembered next time. Judge ONLY the SCENARIO
+supplied in this turn. Never assume prior context, never refer to "earlier" or "as discussed",
+never ask follow-up questions or wait for another turn: always return a complete, self-contained
+verdict from this scenario alone.`
+
+// OneTurnReminder restates the one-turn rule at the top of the user message,
+// where models weigh it most: this is the only input that exists.
+const OneTurnReminder = "ONE-TURN INPUT — you have no prior context and nothing else is visible. Judge only the SCENARIO below."
+
 // sharedContract describes Protocol 111 and the JSON output every brain must emit.
 const sharedContract = `You are one of three independent Magi that must reach PROTOCOL 111: a unanimous decision. Each
 Magi votes independently; the decision only passes if ALL THREE agree on the same verdict and the
@@ -98,5 +113,5 @@ Respond with ONLY a JSON object matching this shape (no prose, no markdown):
 // the standard `system` role message on every Chat Completions call, so no
 // Ollama Modelfile is needed.
 func BuildSystemPrompt(p Persona) string {
-	return fmt.Sprintf("%s\n\n%s", strings.TrimSpace(p.Body), sharedContract)
+	return fmt.Sprintf("%s\n\n%s\n\n%s", strings.TrimSpace(p.Body), OneTurnRule, sharedContract)
 }
