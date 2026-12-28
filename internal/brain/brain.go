@@ -215,6 +215,8 @@ func clampConfidence(c int) int32 {
 func buildUserMessage(req *magipb.DeliberateRequest) string {
 	var b strings.Builder
 
+	b.WriteString(persona.OneTurnReminder + "\n\n")
+
 	fmt.Fprintf(&b, "SCENARIO:\n%s\n\n", strings.TrimSpace(req.Scenario))
 
 	b.WriteString("AVAILABLE TOOLS:\n")

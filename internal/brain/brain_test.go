@@ -13,6 +13,7 @@ import (
 
 	magipb "magi/gen"
 	"magi/pkg/llm"
+	"magi/pkg/persona"
 )
 
 func TestDeliberate_InjectsPersonaAsSystemMessage(t *testing.T) {
@@ -170,5 +171,35 @@ func TestDeliberate_HotReloadsModelFromConfig(t *testing.T) {
 	}
 	if hr, err := s.Health(context.Background(), &magipb.HealthRequest{}); err != nil || hr.Model != "model-bbb" {
 		t.Fatalf("health after reload = %+v, err=%v", hr, err)
+	}
+}
+
+func TestDeliberate_UserTurnCarriesOneTurnReminder(t *testing.T) {
+	srv, bodies := openAIChatServer(t, `{"verdict":"AFFIRMATIVE","confidence":80,"answer":"ok","reasoning":"r","action":{"tool_name":""}}`)
+	defer srv.Close()
+
+	s := NewServer("melchior", "melchior", llm.New(llm.Config{BaseURL: srv.URL, Model: "melchior"}))
+	if _, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "only this scenario", Round: 1}); err != nil {
+		t.Fatalf("deliberate: %v", err)
+	}
+	msgs := (*bodies)[0]["messages"].([]any)
+	if len(msgs) != 2 {
+		t.Fatalf("want 2 messages (system + user, no history), got %d", len(msgs))
+	}
+	system := msgs[0].(map[string]any)["content"].(string)
+	user := msgs[1].(map[string]any)["content"].(string)
+	if !strings.Contains(system, persona.OneTurnRule) {
+		t.Fatalf("system message missing persona.OneTurnRule:\n%s", system)
+	}
+	if !strings.HasPrefix(user, persona.OneTurnReminder) {
+		t.Fatalf("user turn must open with persona.OneTurnReminder, got:\n%s", user)
+	}
+	if strings.Index(user, persona.OneTurnReminder) > strings.Index(user, "SCENARIO:") {
+		t.Fatalf("reminder must come before the SCENARIO block:\n%s", user)
+	}
+	for _, m := range msgs {
+		if role := m.(map[string]any)["role"]; role == "assistant" || role == "tool" {
+			t.Fatalf("unexpected %v message in a one-turn request", role)
+		}
 	}
 }
