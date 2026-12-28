@@ -259,6 +259,7 @@
     .msg { font-size: 13px; padding: 7px 9px; }
     .msg.brain { font-size: 12px; }
     .react-flow__controls button { width: 44px; height: 44px; }
+    .react-flow__controls { left: auto !important; right: 8px; top: 8px; bottom: auto !important; }
   }
 </style>
 </head>
@@ -330,6 +331,9 @@ const NODE_POS = {
   balthasar: { x: 250, y: 270 },
   casper: { x: 470, y: 210 },
 };
+
+// More breathing room on phones so the chart controls don't sit on a node.
+const fitPad = () => (window.matchMedia('(max-width: 899px)').matches ? 0.45 : 0.22);
 
 function blankBrains() {
   const s = {};
@@ -412,7 +416,7 @@ function App() {
 
   useEffect(() => {
     const refocus = () => setTimeout(() => {
-      try { flowRef.current?.fitView?.({ padding: 0.22 }); } catch {}
+      try { flowRef.current?.fitView?.({ padding: fitPad() }); } catch {}
     }, 80);
     window.addEventListener('resize', refocus);
     return () => window.removeEventListener('resize', refocus);
@@ -650,8 +654,8 @@ function App() {
           <div class="graphscroll">
             <div class="graphcanvas">
               <${ReactFlow} nodes=${nodes} edges=${edges} edgeTypes=${edgeTypes} fitView
-                fitViewOptions=${{ padding: 0.22 }} minZoom=${0.4} maxZoom=${1.8}
-                onInit=${(inst) => { flowRef.current = inst; setTimeout(() => { try { inst.fitView({ padding: 0.22 }); } catch {} }, 80); }}
+                fitViewOptions=${{ padding: fitPad() }} minZoom=${0.4} maxZoom=${1.8}
+                onInit=${(inst) => { flowRef.current = inst; setTimeout(() => { try { inst.fitView({ padding: fitPad() }); } catch {} }, 80); }}
                 proOptions=${{ hideAttribution: true }}
                 nodesDraggable=${false} nodesConnectable=${false} elementsSelectable=${false} panOnDrag=${true} zoomOnScroll=${true}>
                 <${Background} color="var(--graph-grid)" gap=${20} />
