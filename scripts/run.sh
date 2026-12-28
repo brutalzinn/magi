@@ -1,21 +1,16 @@
 #!/usr/bin/env bash
 # Launch the full Magi system: three brain services + the gateway.
-# Ctrl-C stops all four. Requires `ollama serve` running and models pulled.
+# Ctrl-C stops all four. Needs a reachable OpenAI-compatible Chat Completions
+# endpoint (local Ollama is optional — see magi.yaml runtime.base_url).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 : "${MAGI_CONFIG:=magi.yaml}"
 : "${MAGI_STATIC:=gateway/static}"
-: "${OLLAMA_URL:=http://localhost:11434}"
 export MAGI_CONFIG MAGI_STATIC
 
 if [ ! -x bin/gateway ]; then
   echo "binaries missing — run 'make build' first" >&2
-  exit 1
-fi
-
-if ! curl -s -m 2 "$OLLAMA_URL/api/tags" >/dev/null; then
-  echo "Ollama not reachable at $OLLAMA_URL — start it with 'ollama serve'" >&2
   exit 1
 fi
 

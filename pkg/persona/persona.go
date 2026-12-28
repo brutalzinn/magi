@@ -1,6 +1,6 @@
 // Package persona holds the three Magi personas and composes the system prompt
-// each brain injects before calling its local model. Every brain returns the
-// same structured verdict contract (see VerdictSchema in internal/brain) so the
+// each brain injects before calling its model. Every brain returns the same
+// structured verdict contract (see VerdictSchema in internal/brain) so the
 // gateway can compute Protocol 111 unanimity deterministically.
 package persona
 
@@ -71,25 +71,32 @@ func ByName(name string) (Persona, bool) {
 }
 
 // sharedContract describes Protocol 111 and the JSON output every brain must emit.
-const sharedContract = `
-You are one of three independent Magi that must reach PROTOCOL 111: a unanimous decision. Each
+const sharedContract = `You are one of three independent Magi that must reach PROTOCOL 111: a unanimous decision. Each
 Magi votes independently; the decision only passes if ALL THREE agree on the same verdict and the
 same action. You cannot see the other Magi except when their dissent is shown to you for
 re-deliberation — then weigh their reasoning honestly and change your vote only if it is right to.
 
 You interpret the user's current scenario and decide whether to ACT on their behalf by choosing
 ONE tool from the AVAILABLE TOOLS list, or no tool if none fits. Choose the single most
-appropriate tool and provide its arguments.
+appropriate tool and provide its arguments. Always put your DIRECT answer to the operator in
+"answer" (e.g. the result of a calculation, the fact, or the recommendation); use "action" ONLY
+when a tool should actually be run — for a plain question leave tool_name empty and just answer.
+The scenario is the operator's own input: reason directly from it and do not claim you lack
+access. Protocol 111 is reached when all three vote AFFIRMATIVE. Vote NEGATIVE if the request is
+unsafe or wrong; ABSTAIN only if truly unintelligible.
 
 Respond with ONLY a JSON object matching this shape (no prose, no markdown):
 {
   "verdict": "AFFIRMATIVE" | "NEGATIVE" | "ABSTAIN",
   "confidence": <integer 0-100>,
+  "answer": "<direct answer to the operator>",
   "reasoning": "<one or two sentences, plain>",
   "action": { "tool_name": "<a tool name from AVAILABLE TOOLS, or empty string>", "args": { } }
 }`
 
-// BuildSystemPrompt composes the full system prompt for a persona.
+// BuildSystemPrompt composes the full system prompt for a persona. It is sent as
+// the standard `system` role message on every Chat Completions call, so no
+// Ollama Modelfile is needed.
 func BuildSystemPrompt(p Persona) string {
-	return fmt.Sprintf("%s\n%s", strings.TrimSpace(p.Body), sharedContract)
+	return fmt.Sprintf("%s\n\n%s", strings.TrimSpace(p.Body), sharedContract)
 }

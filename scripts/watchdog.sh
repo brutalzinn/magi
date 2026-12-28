@@ -22,6 +22,9 @@ start() { # name port binary
   log "$name did not come up on :$port (see /tmp/magi-$name.log)"
 }
 
+# Local Ollama is optional: Magi talks to any OpenAI-compatible endpoint
+# (magi.yaml runtime.base_url). Set MAGI_ENSURE_OLLAMA=1 to also keep a local
+# Ollama daemon running.
 ensure_ollama() {
   curl -s -m 2 "$OLLAMA_URL/api/tags" >/dev/null 2>&1 && return 0
   log "ollama unreachable — starting"
@@ -35,7 +38,10 @@ ensure_ollama() {
 
 [ -x bin/gateway ] || { log "binaries missing — building"; make -s build || exit 0; }
 
-ensure_ollama
+if [ "${MAGI_ENSURE_OLLAMA:-0}" = "1" ]; then
+  ensure_ollama
+fi
+
 start melchior  50112 bin/melchior
 start balthasar 50113 bin/balthasar
 start casper    50114 bin/casper

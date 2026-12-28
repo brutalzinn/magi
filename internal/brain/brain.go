@@ -1,6 +1,7 @@
 // Package brain is the shared gRPC Brain server run by all three Magi services.
-// A brain injects its persona, calls its local Ollama model with a structured
-// output schema, and returns a deterministic verdict for Protocol 111.
+// A brain injects its persona as the standard `system` message, calls its
+// OpenAI-compatible Chat Completions endpoint, and returns a deterministic
+// verdict for Protocol 111.
 package brain
 
 import (
@@ -11,11 +12,13 @@ import (
 	"time"
 
 	magipb "magi/gen"
-	"magi/pkg/ollama"
+	"magi/pkg/llm"
+	"magi/pkg/persona"
 )
 
-// VerdictSchema is the JSON Schema passed to Ollama's `format` so every brain
-// returns the same shape regardless of model.
+// VerdictSchema documents the JSON verdict shape every brain returns. The
+// shape is enforced by the system prompt contract (pkg/persona) and parsed in
+// Deliberate.
 var VerdictSchema = json.RawMessage(`{
 	"type": "object",
 	"properties": {
@@ -35,28 +38,30 @@ var VerdictSchema = json.RawMessage(`{
 	"required": ["verdict", "confidence", "answer", "reasoning", "action"]
 }`)
 
-// Server implements magipb.BrainServer for one brain. Persona and temperature
-// live in the baked Ollama model (Modelfile.<name>), so the server sends only
-// the user turn and relies on the model's SYSTEM plus the structured `format`.
+// Server implements magipb.BrainServer for one brain. The persona is injected
+// as the system message on every call; the model is whatever the configured
+// OpenAI-compatible endpoint serves.
 type Server struct {
 	magipb.UnimplementedBrainServer
 
-	name   string
-	model  string
-	client *ollama.Client
+	name    string
+	model   string
+	persona persona.Persona
+	client  *llm.Client
 }
 
-// NewServer wires a brain name to its (persona-baked) model and Ollama client.
-func NewServer(name, model string, client *ollama.Client) *Server {
-	return &Server{name: name, model: model, client: client}
+// NewServer wires a brain name to its persona and Chat Completions client.
+func NewServer(name, model string, client *llm.Client) *Server {
+	p, _ := persona.ByName(name)
+	return &Server{name: name, model: model, persona: p, client: client}
 }
 
 // verdictOut is the model's structured reply.
 type verdictOut struct {
-	Verdict    string          `json:"verdict"`
-	Confidence int             `json:"confidence"`
-	Answer     string          `json:"answer"`
-	Reasoning  string          `json:"reasoning"`
+	Verdict    string `json:"verdict"`
+	Confidence int    `json:"confidence"`
+	Answer     string `json:"answer"`
+	Reasoning  string `json:"reasoning"`
 	Action     struct {
 		ToolName string          `json:"tool_name"`
 		Args     json.RawMessage `json:"args"`
@@ -67,13 +72,12 @@ type verdictOut struct {
 func (s *Server) Deliberate(ctx context.Context, req *magipb.DeliberateRequest) (*magipb.DeliberateResponse, error) {
 	start := time.Now()
 
-	// No system message: the baked model SYSTEM carries the persona + Protocol 111
-	// contract. Temperature comes from the Modelfile PARAMETER. `format` enforces
-	// the JSON verdict structure.
-	resp, err := s.client.Chat(ctx, ollama.ChatRequest{
-		Model:  s.model,
-		Format: VerdictSchema,
-		Messages: []ollama.Message{
+	// The persona (plus the Protocol 111 contract) travels as the standard
+	// system message; the scenario, tools and peer dissent go in the user turn.
+	resp, err := s.client.Chat(ctx, llm.ChatRequest{
+		Model: s.model,
+		Messages: []llm.Message{
+			{Role: "system", Content: persona.BuildSystemPrompt(s.persona)},
 			{Role: "user", Content: buildUserMessage(req)},
 		},
 	})
@@ -81,9 +85,10 @@ func (s *Server) Deliberate(ctx context.Context, req *magipb.DeliberateRequest) 
 		return nil, fmt.Errorf("%s deliberate: %w", s.name, err)
 	}
 
+	content := strings.TrimSpace(resp.Content())
 	var out verdictOut
-	if err := json.Unmarshal([]byte(strings.TrimSpace(resp.Message.Content)), &out); err != nil {
-		return nil, fmt.Errorf("%s parse verdict %q: %w", s.name, resp.Message.Content, err)
+	if err := json.Unmarshal([]byte(stripCodeFence(content)), &out); err != nil {
+		return nil, fmt.Errorf("%s parse verdict %q: %w", s.name, content, err)
 	}
 
 	args := "{}"
@@ -110,6 +115,20 @@ func (s *Server) Health(_ context.Context, _ *magipb.HealthRequest) (*magipb.Hea
 	return &magipb.HealthResponse{Brain: s.name, Model: s.model, Ready: true}, nil
 }
 
+// stripCodeFence unwraps a ```json ... ``` block some models wrap around JSON.
+func stripCodeFence(content string) string {
+	trimmed := strings.TrimSpace(content)
+	if !strings.HasPrefix(trimmed, "```") {
+		return trimmed
+	}
+	body := strings.TrimPrefix(trimmed, "```")
+	if idx := strings.Index(body, "\n"); idx >= 0 {
+		body = body[idx+1:]
+	}
+	body = strings.TrimSuffix(strings.TrimSpace(body), "```")
+	return strings.TrimSpace(body)
+}
+
 func mapVerdict(v string) magipb.Verdict {
 	switch strings.ToUpper(strings.TrimSpace(v)) {
 	case "AFFIRMATIVE":
@@ -133,27 +152,11 @@ func clampConfidence(c int) int32 {
 	return int32(c)
 }
 
-// contract is the shared Protocol 111 + output instruction. It lives here (not
-// in the Modelfiles, which carry only the lean persona) because Ollama replaces
-// a baked SYSTEM when a chat system message is sent — so we keep the persona
-// baked and pass this task contract in the user turn instead.
-const contract = `You are one of three Magi that must reach PROTOCOL 111 — a unanimous decision. ` +
-	`Protocol 111 is reached when all three vote AFFIRMATIVE. The scenario is the operator's own ` +
-	`input — reason directly from it; do not claim you lack access. Always put your DIRECT answer to ` +
-	`the operator in "answer" (e.g. the result of a calculation, the fact, or the recommendation — ` +
-	`for "what is 2 plus 2?" the answer is "4"). Vote AFFIRMATIVE when your answer is correct/sound, ` +
-	`NEGATIVE if the request is unsafe or wrong, ABSTAIN only if truly unintelligible. Use "action" ` +
-	`ONLY when a tool should actually be run (e.g. notify_user to tell the operator something); for a ` +
-	`plain question, leave tool_name empty and just answer. Reply with ONLY a JSON object: ` +
-	`{"verdict":"AFFIRMATIVE|NEGATIVE|ABSTAIN","confidence":0-100,"answer":"<direct answer to the operator>",` +
-	`"reasoning":"<brief why>","action":{"tool_name":"<tool name or empty>","args":{}}}`
-
-// buildUserMessage renders the contract, the scenario, the available tool
-// catalog, and any peer dissent (present only on re-deliberation rounds).
+// buildUserMessage renders the scenario, the available tool catalog, and any
+// peer dissent (present only on re-deliberation rounds).
 func buildUserMessage(req *magipb.DeliberateRequest) string {
 	var b strings.Builder
 
-	b.WriteString(contract + "\n\n")
 	fmt.Fprintf(&b, "SCENARIO:\n%s\n\n", strings.TrimSpace(req.Scenario))
 
 	b.WriteString("AVAILABLE TOOLS:\n")

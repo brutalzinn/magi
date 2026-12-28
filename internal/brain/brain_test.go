@@ -1,0 +1,124 @@
+package brain
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	magipb "magi/gen"
+	"magi/pkg/llm"
+)
+
+func TestDeliberate_InjectsPersonaAsSystemMessage(t *testing.T) {
+	cases := map[string]string{
+		"melchior":  "MELCHIOR",
+		"balthasar": "BALTHASAR",
+		"casper":    "CASPER",
+	}
+	for name, marker := range cases {
+		t.Run(name, func(t *testing.T) {
+			srv, bodies := openAIChatServer(t, `{"verdict":"AFFIRMATIVE","confidence":70,"answer":"yes","reasoning":"ok","action":{"tool_name":""}}`)
+			defer srv.Close()
+
+			s := NewServer(name, name, llm.New(llm.Config{BaseURL: srv.URL, Model: name}))
+			if _, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "should I act?", Round: 1}); err != nil {
+				t.Fatalf("deliberate: %v", err)
+			}
+
+			msgs := (*bodies)[0]["messages"].([]any)
+			system := msgs[0].(map[string]any)["content"].(string)
+			if !strings.Contains(system, marker) {
+				t.Fatalf("system message missing persona marker %q:\n%s", marker, system)
+			}
+			if !strings.Contains(system, "PROTOCOL 111") {
+				t.Fatalf("system message missing Protocol 111 contract:\n%s", system)
+			}
+			if strings.Contains(system, "should I act?") {
+				t.Fatalf("scenario leaked into the system message:\n%s", system)
+			}
+			user := msgs[1].(map[string]any)["content"].(string)
+			if !strings.Contains(user, "should I act?") {
+				t.Fatalf("user message missing the scenario:\n%s", user)
+			}
+		})
+	}
+}
+
+func TestDeliberate_ParsesVerdictFields(t *testing.T) {
+	srv, _ := openAIChatServer(t, `{"verdict":"NEGATIVE","confidence":140,"answer":" no ","reasoning":" unsafe ","action":{"tool_name":"notify_user","args":{"message":"halt"}}}`)
+	defer srv.Close()
+
+	s := NewServer("balthasar", "balthasar", llm.New(llm.Config{BaseURL: srv.URL, Model: "balthasar"}))
+	resp, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "do something risky", Round: 1})
+	if err != nil {
+		t.Fatalf("deliberate: %v", err)
+	}
+	if resp.Brain != "balthasar" {
+		t.Fatalf("brain = %q", resp.Brain)
+	}
+	if resp.Verdict != magipb.Verdict_NEGATIVE {
+		t.Fatalf("verdict = %v, want NEGATIVE", resp.Verdict)
+	}
+	if resp.Confidence != 100 {
+		t.Fatalf("confidence = %d, want clamped 100", resp.Confidence)
+	}
+	if resp.Answer != "no" || resp.Reasoning != "unsafe" {
+		t.Fatalf("answer/reasoning = %q / %q", resp.Answer, resp.Reasoning)
+	}
+	if resp.ProposedAction.GetToolName() != "notify_user" || resp.ProposedAction.GetArgsJson() != `{"message":"halt"}` {
+		t.Fatalf("proposed action = %+v", resp.ProposedAction)
+	}
+}
+
+func TestDeliberate_StripsCodeFence(t *testing.T) {
+	fenced := "```json\n{\"verdict\":\"AFFIRMATIVE\",\"confidence\":60,\"answer\":\"4\",\"reasoning\":\"math\",\"action\":{\"tool_name\":\"\"}}\n```"
+	srv, _ := openAIChatServer(t, fenced)
+	defer srv.Close()
+
+	s := NewServer("casper", "casper", llm.New(llm.Config{BaseURL: srv.URL, Model: "casper"}))
+	resp, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "what is 2 plus 2?", Round: 1})
+	if err != nil {
+		t.Fatalf("deliberate: %v", err)
+	}
+	if resp.Answer != "4" || resp.Verdict != magipb.Verdict_AFFIRMATIVE {
+		t.Fatalf("unexpected response: %+v", resp)
+	}
+}
+
+func TestDeliberate_HTTPErrorPropagates(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		_, _ = w.Write([]byte(`{"error":"boom"}`))
+	}))
+	defer srv.Close()
+
+	s := NewServer("melchior", "melchior", llm.New(llm.Config{BaseURL: srv.URL, Model: "melchior"}))
+	resp, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "x", Round: 1})
+	if err == nil {
+		t.Fatalf("expected an error, got response %+v", resp)
+	}
+	if !strings.Contains(err.Error(), "melchior") || !strings.Contains(err.Error(), "500") {
+		t.Fatalf("err = %v, want brain name and HTTP 500", err)
+	}
+}
+
+func TestDeliberate_TimeoutErrors(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		time.Sleep(250 * time.Millisecond)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"choices": []map[string]any{{"message": map[string]any{"role": "assistant", "content": "{}"}}},
+		})
+	}))
+	defer srv.Close()
+
+	client := llm.New(llm.Config{BaseURL: srv.URL, Model: "melchior", Timeout: 30 * time.Millisecond})
+	s := NewServer("melchior", "melchior", client)
+	if _, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "x", Round: 1}); err == nil {
+		t.Fatal("expected a timeout error")
+	}
+}

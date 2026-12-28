@@ -1,31 +1,46 @@
 # Magi System configuration.
-# Single source of truth for models, addresses, consensus, and tool execution.
-# RAM budget: keep total under 10GB. Spec models weigh ~4.3GB; num_ctx + keep_alive
-# below cap KV-cache growth and unload idle models so peak stays ~6GB.
+# Single source of truth for models, endpoints, addresses, consensus, and tool execution.
+#
+# Every brain talks to an OpenAI-compatible Chat Completions endpoint
+# (POST /v1/chat/completions). The `runtime` block sets the defaults; any brain
+# may override base_url, model, api_key_env, timeout_ms or headers.
 
 runtime:
-  ollama_url: http://localhost:11434
-  num_ctx: 2048          # tight context window to conserve RAM
-  keep_alive: "5m"       # unload a model after 5m idle
-  request_timeout: "120s"
+  # Any OpenAI-compatible endpoint. Local Ollama is optional: point base_url at
+  # http://localhost:11434 (no api_key_env needed) — or at a cloud/subscription
+  # provider such as OpenCode Go (base_url + api_key_env + headers below).
+  # base_url may include /v1 or omit it (the client appends /v1/chat/completions).
+  base_url: "http://localhost:11434"
+  model: "llama3.2:3b"          # default model for every brain; override per brain
+  api_key_env: ""               # env var holding the Bearer key (e.g. "OPENCODE_API_KEY"); empty = no auth
+  timeout_ms: 120000            # per-request HTTP timeout
+  headers: {}                   # extra HTTP headers, e.g. x-opencode-session: "..."
 
 consensus:
   max_rounds: 3          # Protocol 111 re-deliberation rounds before deadlock
 
 brains:
-  # Persona + temperature are baked into these Ollama models via Modelfile.<name>
-  # (all FROM llama3.2:3b). Register with: make models-personas (ollama create ...).
+  # Personas (melchior/balthasar/casper) live in pkg/persona and are sent as the
+  # standard `system` message on every call — no Ollama Modelfile required.
   # Ports live in Magi's own 501xx band (gateway 8111/50111) — deliberately clear
   # of Tesseract's Python services (50052-50056), so both stacks run side by side.
-  melchior:              # Analytical self — pure logic (temp 0.1)
-    model: "melchior"
+  melchior:              # Analytical self — pure logic
+    model: "llama3.2:3b"
     grpc_addr: "127.0.0.1:50112"
-  balthasar:             # Protective self — holds the veto (temp 0.2)
-    model: "balthasar"
+  balthasar:             # Protective self — holds the veto
+    model: "llama3.2:3b"
     grpc_addr: "127.0.0.1:50113"
-  casper:                # Pragmatic/linear self (temp 0.15)
-    model: "casper"
+  casper:                # Pragmatic/linear self
+    model: "llama3.2:3b"
     grpc_addr: "127.0.0.1:50114"
+  # Per-brain override example (any of base_url/model/api_key_env/timeout_ms/headers):
+  # casper:
+  #   model: "llama3.2:3b"
+  #   base_url: "http://localhost:11434"
+  #   api_key_env: ""
+  #   timeout_ms: 30000
+  #   headers: { x-opencode-session: "..." }
+  #   grpc_addr: "127.0.0.1:50114"
 
 gateway:
   http_addr: ":8111"   # avoids 80/443/3000/8000/8080 (in use); 8111 nods to Protocol 111

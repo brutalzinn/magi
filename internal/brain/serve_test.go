@@ -6,20 +6,20 @@ import (
 	"testing"
 	"time"
 
-	magipb "magi/gen"
-	"magi/pkg/ollama"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	magipb "magi/gen"
+	"magi/pkg/llm"
 )
 
 // TestBrainServer_HealthOverGRPC verifies the Brain server serves over real gRPC
-// (registration + Health), no Ollama needed.
+// (registration + Health), no model endpoint needed.
 func TestBrainServer_HealthOverGRPC(t *testing.T) {
 	lis, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	client := ollama.New("http://localhost:11434")
+	client := llm.New(llm.Config{BaseURL: "http://localhost:11434", Model: "melchior"})
 	srv := grpc.NewServer()
 	magipb.RegisterBrainServer(srv, NewServer("melchior", "melchior", client))
 	go func() { _ = srv.Serve(lis) }()

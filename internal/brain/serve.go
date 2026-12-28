@@ -9,17 +9,18 @@ import (
 	"os/signal"
 	"syscall"
 
-	magipb "magi/gen"
-	"magi/pkg/config"
-	"magi/pkg/ollama"
-	"magi/pkg/persona"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
+	magipb "magi/gen"
+	"magi/pkg/config"
+	"magi/pkg/llm"
+	"magi/pkg/persona"
 )
 
 // Serve boots a single Magi brain service: it loads the persona and model from
-// config, builds an Ollama client, and runs the gRPC Brain server until a signal
-// arrives. personaName is one of melchior|balthasar|casper.
+// config, builds an OpenAI-compatible Chat Completions client, and runs the
+// gRPC Brain server until a signal arrives. personaName is one of
+// melchior|balthasar|casper.
 func Serve(cfg *config.Config, personaName string) error {
 	p, ok := persona.ByName(personaName)
 	if !ok {
@@ -29,13 +30,18 @@ func Serve(cfg *config.Config, personaName string) error {
 	if err != nil {
 		return err
 	}
+	ep, err := cfg.Endpoint(personaName)
+	if err != nil {
+		return err
+	}
 
-	client := ollama.New(
-		cfg.Runtime.OllamaURL,
-		ollama.WithNumCtx(cfg.Runtime.NumCtx),
-		ollama.WithKeepAlive(cfg.Runtime.KeepAlive),
-		ollama.WithTimeout(cfg.RequestTimeoutDuration()),
-	)
+	client := llm.New(llm.Config{
+		BaseURL:   ep.BaseURL,
+		Model:     ep.Model,
+		APIKeyEnv: ep.APIKeyEnv,
+		Timeout:   ep.Timeout(),
+		Headers:   ep.Headers,
+	})
 
 	lis, err := net.Listen("tcp", bc.GRPCAddr)
 	if err != nil {
@@ -43,11 +49,11 @@ func Serve(cfg *config.Config, personaName string) error {
 	}
 
 	srv := grpc.NewServer()
-	magipb.RegisterBrainServer(srv, NewServer(p.Name, bc.Model, client))
+	magipb.RegisterBrainServer(srv, NewServer(p.Name, ep.Model, client))
 	reflection.Register(srv) // enables grpcurl and dynamic clients
 
-	log.Printf("[%s] %s ready on %s (model=%s, num_ctx=%d)",
-		p.Name, p.Title, bc.GRPCAddr, bc.Model, cfg.Runtime.NumCtx)
+	log.Printf("[%s] %s ready on %s (model=%s, base_url=%s)",
+		p.Name, p.Title, bc.GRPCAddr, ep.Model, ep.BaseURL)
 
 	// Graceful shutdown on SIGINT/SIGTERM.
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

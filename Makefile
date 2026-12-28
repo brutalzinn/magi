@@ -1,15 +1,15 @@
-BASE = llama3.2:3b
 BIN = bin
 MODULE = magi
 ROOT := $(shell pwd)
 PLIST := $(HOME)/Library/LaunchAgents/com.magi.watchdog.plist
 
-.PHONY: setup build models run test vet proto clean \
+.PHONY: setup build run test vet proto clean \
         watchdog watchdog-start watchdog-stop watchdog-status
 
-# One-shot local setup: pull the base model, build the three persona models, compile binaries.
-setup: models build
-	@echo "setup complete — start 'ollama serve', then run: make run"
+# One-shot local setup: compile binaries. Point magi.yaml at any OpenAI-compatible
+# endpoint (local Ollama is optional; no Modelfile/model build required).
+setup: build
+	@echo "setup complete — configure magi.yaml (runtime.base_url/model), then run: make run"
 
 build:
 	@mkdir -p $(BIN)
@@ -18,12 +18,6 @@ build:
 	go build -o $(BIN)/casper ./services/casper
 	go build -o $(BIN)/gateway ./gateway
 	@echo "built -> $(BIN)/"
-
-models:
-	ollama pull $(BASE)
-	ollama create melchior  -f Modelfile.melchior
-	ollama create balthasar -f Modelfile.balthasar
-	ollama create casper    -f Modelfile.casper
 
 run: build
 	./scripts/run.sh
