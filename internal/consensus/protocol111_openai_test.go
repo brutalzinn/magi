@@ -16,6 +16,7 @@ import (
 	"magi/internal/consensus"
 	"magi/pkg/config"
 	"magi/pkg/llm"
+	"magi/pkg/persona"
 	"magi/pkg/tools"
 )
 
@@ -244,8 +245,11 @@ func TestProtocol111_SystemPromptsPerBrain(t *testing.T) {
 		if _, err := b.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "scenario-x", Round: 1}); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
-		if !strings.Contains(gotSystem, marker) || !strings.Contains(gotSystem, "PROTOCOL 111") {
-			t.Errorf("%s system message missing persona/Protocol 111:\n%s", name, gotSystem)
+		if !strings.Contains(gotSystem, marker) || !strings.Contains(gotSystem, "PROTOCOL 111") || !strings.Contains(gotSystem, persona.OneTurnRule) {
+			t.Errorf("%s system message missing persona/Protocol 111/one-turn rule:\n%s", name, gotSystem)
+		}
+		if !strings.Contains(gotUser, persona.OneTurnReminder) {
+			t.Errorf("%s user turn missing the one-turn reminder", name)
 		}
 		if strings.Contains(gotSystem, "scenario-x") || !strings.Contains(gotUser, "scenario-x") {
 			t.Errorf("%s: scenario must live in the user turn only", name)

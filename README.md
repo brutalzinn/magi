@@ -56,6 +56,8 @@ Then open **http://localhost:8111**. `Ctrl-C` stops everything.
 - Gateway + dashboard — `http://localhost:8111`, Decision gRPC `:50111`
 - Personas live in `pkg/persona` and travel as the standard `system` message; the model is
   whatever `runtime.model` / `brains.<name>.model` resolves to
+- Every call is stateless (one turn): the model is explicitly told it has no memory of earlier
+  interactions and must judge only the scenario in this turn (no history is sent).
 
 ## Settings in the dashboard
 
