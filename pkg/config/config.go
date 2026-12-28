@@ -45,11 +45,11 @@ type ConsensusConfig struct {
 // overrides (pointer fields so an explicit empty value clears a runtime default).
 type BrainConfig struct {
 	GRPCAddr  string            `yaml:"grpc_addr"`
-	BaseURL   *string           `yaml:"base_url"`
-	Model     *string           `yaml:"model"`
-	APIKeyEnv *string           `yaml:"api_key_env"`
-	TimeoutMs *int              `yaml:"timeout_ms"`
-	Headers   map[string]string `yaml:"headers"`
+	BaseURL   *string           `yaml:"base_url,omitempty"`
+	Model     *string           `yaml:"model,omitempty"`
+	APIKeyEnv *string           `yaml:"api_key_env,omitempty"`
+	TimeoutMs *int              `yaml:"timeout_ms,omitempty"`
+	Headers   map[string]string `yaml:"headers,omitempty"`
 }
 
 type GatewayConfig struct {

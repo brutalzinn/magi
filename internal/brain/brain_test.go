@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -120,5 +122,53 @@ func TestDeliberate_TimeoutErrors(t *testing.T) {
 	s := NewServer("melchior", "melchior", client)
 	if _, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "x", Round: 1}); err == nil {
 		t.Fatal("expected a timeout error")
+	}
+}
+
+// TestDeliberate_HotReloadsModelFromConfig proves a settings save on disk
+// switches the brain's model (and reports it in Health) without a restart.
+func TestDeliberate_HotReloadsModelFromConfig(t *testing.T) {
+	srv, bodies := openAIChatServer(t, `{"verdict":"AFFIRMATIVE","confidence":80,"answer":"ok","reasoning":"r","action":{"tool_name":""}}`)
+	defer srv.Close()
+
+	dir := t.TempDir()
+	cfgPath := filepath.Join(dir, "magi.yaml")
+	write := func(model string) {
+		body := "runtime:\n  base_url: " + srv.URL + "\n  model: " + model + "\nbrains:\n  melchior:\n    grpc_addr: \"127.0.0.1:50112\"\n"
+		if err := os.WriteFile(cfgPath, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		// Force a distinct mtime so the hot-reload signature changes even if the
+		// rewrite happens within the same filesystem timestamp tick.
+		future := time.Now().Add(time.Duration(len(model)) * time.Second)
+		if err := os.Chtimes(cfgPath, future, future); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("model-a")
+
+	s := NewServer("melchior", "model-a", llm.New(llm.Config{BaseURL: srv.URL, Model: "model-a"})).WithConfigPath(cfgPath)
+	if _, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "x", Round: 1}); err != nil {
+		t.Fatalf("first deliberate: %v", err)
+	}
+	if hr, err := s.Health(context.Background(), &magipb.HealthRequest{}); err != nil || hr.Model != "model-a" {
+		t.Fatalf("health before reload = %+v, err=%v", hr, err)
+	}
+
+	write("model-bbb")
+	if _, err := s.Deliberate(context.Background(), &magipb.DeliberateRequest{Scenario: "x", Round: 1}); err != nil {
+		t.Fatalf("second deliberate: %v", err)
+	}
+	if len(*bodies) != 2 {
+		t.Fatalf("expected 2 requests, got %d", len(*bodies))
+	}
+	if got := (*bodies)[0]["model"]; got != "model-a" {
+		t.Fatalf("first model = %v, want model-a", got)
+	}
+	if got := (*bodies)[1]["model"]; got != "model-bbb" {
+		t.Fatalf("second model = %v, want model-bbb (config hot reload)", got)
+	}
+	if hr, err := s.Health(context.Background(), &magipb.HealthRequest{}); err != nil || hr.Model != "model-bbb" {
+		t.Fatalf("health after reload = %+v, err=%v", hr, err)
 	}
 }

@@ -49,7 +49,7 @@ func Serve(cfg *config.Config, personaName string) error {
 	}
 
 	srv := grpc.NewServer()
-	magipb.RegisterBrainServer(srv, NewServer(p.Name, ep.Model, client))
+	magipb.RegisterBrainServer(srv, NewServer(p.Name, ep.Model, client).WithConfigPath(ConfigPath()))
 	reflection.Register(srv) // enables grpcurl and dynamic clients
 
 	log.Printf("[%s] %s ready on %s (model=%s, base_url=%s)",

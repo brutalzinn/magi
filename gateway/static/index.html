@@ -212,6 +212,21 @@
     .compose { position: static; }
     .compose input { font-size: 14px; }
   }
+
+  /* Settings modal */
+  .btn { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .btn:hover { border-color: var(--gw); }
+  .card .model { font-size: 10px; color: var(--muted); letter-spacing: .3px; margin: 2px 0 4px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modalcard { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; width: min(600px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+  .mhead { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 11px; letter-spacing: 1.5px; color: var(--muted); }
+  .mbody { display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+  .field { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  .field input, .field textarea { background: var(--bg, var(--panel2)); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; font: inherit; font-size: 13px; }
+  .field textarea { font-family: ui-monospace, monospace; font-size: 12px; resize: vertical; }
+  .mfoot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+  .mnote { color: var(--muted); font-size: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 </style>
 </head>
 <body>
@@ -297,6 +312,11 @@ function App() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [settings, setSettings] = useState(null);
+  const [modelOptions, setModelOptions] = useState([]);
+  const [settingsNote, setSettingsNote] = useState('');
+  const [brainStatus, setBrainStatus] = useState({});
   const [motion, setMotion] = useState(true);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('magi-theme') || 'auto'; } catch { return 'auto'; }
@@ -455,6 +475,73 @@ function App() {
     }
   }, [input, busy, pushMsg, pushConsole]);
 
+  // Brain status (which model each agent currently uses).
+  const loadStatus = useCallback(async () => {
+    try {
+      const r = await fetch('/api/status');
+      const arr = await r.json();
+      const m = {};
+      for (const n of arr || []) m[n.name] = n;
+      setBrainStatus(m);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    loadStatus();
+    const t = setInterval(loadStatus, 15000);
+    return () => clearInterval(t);
+  }, [loadStatus]);
+
+  // Settings: choose the model per agent (and the endpoint block).
+  const openSettings = useCallback(async () => {
+    setShowSettings(true); setSettings(null); setSettingsNote('');
+    try {
+      const r = await fetch('/api/settings');
+      const s = await r.json();
+      if (s.error) { setSettingsNote('error: ' + s.error); return; }
+      const brains = {};
+      for (const b of BRAINS) brains[b] = (s.brains && s.brains[b] && s.brains[b].model) || '';
+      const rt = s.runtime || {};
+      setSettings({ runtime: { ...rt, headersText: JSON.stringify(rt.headers || {}, null, 2) }, brains });
+    } catch (e) { setSettingsNote('error: ' + e.message); return; }
+    try {
+      const r = await fetch('/api/models');
+      const m = await r.json();
+      setModelOptions(m.models || []);
+      if (m.error) setSettingsNote('models list unavailable: ' + m.error);
+    } catch (e) { setSettingsNote('models list unavailable: ' + e.message); }
+  }, []);
+
+  const saveSettings = useCallback(async () => {
+    if (!settings) return;
+    let headers = {};
+    const raw = (settings.runtime.headersText || '').trim();
+    if (raw) {
+      try { headers = JSON.parse(raw); } catch { setSettingsNote('error: headers is not valid JSON'); return; }
+    }
+    const payload = {
+      runtime: {
+        base_url: settings.runtime.base_url || '',
+        model: settings.runtime.model || '',
+        api_key_env: settings.runtime.api_key_env || '',
+        timeout_ms: Number(settings.runtime.timeout_ms) || 0,
+        headers,
+      },
+      brains: Object.fromEntries(BRAINS.map((b) => [b, { model: (settings.brains[b] || '').trim() }])),
+    };
+    try {
+      const r = await fetch('/api/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const out = await r.json();
+      if (!r.ok || out.error) { setSettingsNote('error: ' + (out.error || r.status)); return; }
+      const brains = {};
+      for (const b of BRAINS) brains[b] = (out.brains && out.brains[b] && out.brains[b].model) || '';
+      const rt = out.runtime || {};
+      setSettings({ runtime: { ...rt, headersText: JSON.stringify(rt.headers || {}, null, 2) }, brains });
+      setSettingsNote('saved — models apply live');
+      loadStatus();
+    } catch (e) { setSettingsNote('error: ' + e.message); }
+  }, [settings, loadStatus]);
+
   // Build graph nodes/edges from state.
   const nodeBorder = (id) => {
     if (id === 'gateway') return 'var(--gw)';
@@ -511,6 +598,7 @@ function App() {
           <option value="light">white</option>
         </select>
         <span class="badge ${status}">${status === 'idle' ? 'awaiting scenario' : status.toUpperCase()}</span>
+        <button class="btn" onClick=${openSettings}>settings</button>
       </div>
 
       <div class="left">
@@ -550,6 +638,7 @@ function App() {
           ${BRAINS.map((b) => html`
             <div class="card" key=${b}>
               <div class="name">${TITLE[b]}</div>
+              ${brainStatus[b] && brainStatus[b].model && html`<div class="model">${brainStatus[b].model}</div>`}
               <div class="row">
                 <span class="verdict ${brains[b].verdict}">${brains[b].verdict}</span>
                 ${brains[b].confidence != null && html`<span class="conf">conf ${brains[b].confidence}</span>`}
@@ -594,6 +683,48 @@ function App() {
           </div>
         </div>
       </div>
+      ${showSettings && html`
+        <div class="modal" onClick=${(e) => { if (e.target === e.currentTarget) setShowSettings(false); }}>
+          <div class="modalcard">
+            <div class="mhead"><span>SETTINGS · AGENT MODELS & ENDPOINT</span><button class="btn" onClick=${() => setShowSettings(false)}>close</button></div>
+            ${!settings && html`<div class="mbody"><span class="mnote">${settingsNote || 'loading…'}</span></div>`}
+            ${settings && html`
+              <div class="mbody">
+                <div class="grid3">
+                  ${BRAINS.map((b) => html`
+                    <label class="field" key=${b}>
+                      <span>${TITLE[b].split(' · ')[0]} model</span>
+                      <input list="magi-models" value=${settings.brains[b] || ''} placeholder="model id"
+                        onInput=${(e) => setSettings((s) => ({ ...s, brains: { ...s.brains, [b]: e.target.value } }))} />
+                    </label>`)}
+                </div>
+                <datalist id="magi-models">
+                  ${modelOptions.map((m) => html`<option value=${m} key=${m} />`)}
+                </datalist>
+                <label class="field"><span>base_url</span>
+                  <input value=${settings.runtime.base_url || ''} placeholder="https://provider.example/v1"
+                    onInput=${(e) => setSettings((s) => ({ ...s, runtime: { ...s.runtime, base_url: e.target.value } }))} /></label>
+                <div class="grid3">
+                  <label class="field"><span>default model</span>
+                    <input list="magi-models" value=${settings.runtime.model || ''}
+                      onInput=${(e) => setSettings((s) => ({ ...s, runtime: { ...s.runtime, model: e.target.value } }))} /></label>
+                  <label class="field"><span>api_key_env</span>
+                    <input value=${settings.runtime.api_key_env || ''} placeholder="ENV_VAR_NAME (optional)"
+                      onInput=${(e) => setSettings((s) => ({ ...s, runtime: { ...s.runtime, api_key_env: e.target.value } }))} /></label>
+                  <label class="field"><span>timeout_ms</span>
+                    <input type="number" min="0" step="1000" value=${settings.runtime.timeout_ms || 0}
+                      onInput=${(e) => setSettings((s) => ({ ...s, runtime: { ...s.runtime, timeout_ms: Number(e.target.value) || 0 } }))} /></label>
+                </div>
+                <label class="field"><span>headers (JSON object, e.g. {"x-opencode-session": "..."})</span>
+                  <textarea rows="3" value=${settings.runtime.headersText || ''}
+                    onInput=${(e) => setSettings((s) => ({ ...s, runtime: { ...s.runtime, headersText: e.target.value } }))}></textarea></label>
+                <div class="mfoot">
+                  <span class="mnote">${settingsNote || 'Saving rewrites the active config file (comments are not kept); models apply live.'}</span>
+                  <button class="btn" onClick=${saveSettings}>save</button>
+                </div>
+              </div>`}
+          </div>
+        </div>`}
     </div>`;
 }
 

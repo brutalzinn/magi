@@ -8,10 +8,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
+	"sync"
 	"time"
 
 	magipb "magi/gen"
+	"magi/pkg/config"
 	"magi/pkg/llm"
 	"magi/pkg/persona"
 )
@@ -48,12 +51,65 @@ type Server struct {
 	model   string
 	persona persona.Persona
 	client  *llm.Client
+
+	// Optional hot reload: when cfgPath is set, Deliberate re-reads the brain's
+	// endpoint (model, base_url, api_key_env, timeout_ms, headers) from that
+	// magi.yaml whenever the file changes, so settings saved from the dashboard
+	// apply without restarting the brain.
+	cfgPath string
+	mu      sync.Mutex
+	sig     string
+	live    *llm.Client
+	liveMod string
 }
 
 // NewServer wires a brain name to its persona and Chat Completions client.
 func NewServer(name, model string, client *llm.Client) *Server {
 	p, _ := persona.ByName(name)
 	return &Server{name: name, model: model, persona: p, client: client}
+}
+
+// WithConfigPath enables config hot reload from the given magi.yaml path.
+func (s *Server) WithConfigPath(path string) *Server {
+	s.cfgPath = path
+	return s
+}
+
+// activeClient returns the client and model to use for the next call: the
+// static ones unless a config hot reload found a newer file.
+func (s *Server) activeClient() (*llm.Client, string) {
+	if s.cfgPath == "" {
+		return s.client, s.model
+	}
+	st, err := os.Stat(s.cfgPath)
+	if err != nil {
+		return s.client, s.model
+	}
+	sig := fmt.Sprintf("%d:%d", st.ModTime().UnixNano(), st.Size())
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.sig == sig && s.live != nil {
+		return s.live, s.liveMod
+	}
+	c, err := config.Load(s.cfgPath)
+	if err != nil {
+		return s.client, s.model
+	}
+	ep, err := c.Endpoint(s.name)
+	if err != nil {
+		return s.client, s.model
+	}
+	s.live = llm.New(llm.Config{
+		BaseURL:   ep.BaseURL,
+		Model:     ep.Model,
+		APIKeyEnv: ep.APIKeyEnv,
+		Timeout:   ep.Timeout(),
+		Headers:   ep.Headers,
+	})
+	s.liveMod = ep.Model
+	s.sig = sig
+	return s.live, s.liveMod
 }
 
 // verdictOut is the model's structured reply.
@@ -74,8 +130,9 @@ func (s *Server) Deliberate(ctx context.Context, req *magipb.DeliberateRequest) 
 
 	// The persona (plus the Protocol 111 contract) travels as the standard
 	// system message; the scenario, tools and peer dissent go in the user turn.
-	resp, err := s.client.Chat(ctx, llm.ChatRequest{
-		Model: s.model,
+	client, model := s.activeClient()
+	resp, err := client.Chat(ctx, llm.ChatRequest{
+		Model: model,
 		Messages: []llm.Message{
 			{Role: "system", Content: persona.BuildSystemPrompt(s.persona)},
 			{Role: "user", Content: buildUserMessage(req)},
@@ -110,9 +167,10 @@ func (s *Server) Deliberate(ctx context.Context, req *magipb.DeliberateRequest) 
 	}, nil
 }
 
-// Health reports readiness and the wired model.
+// Health reports readiness and the wired model (the live one after a settings reload).
 func (s *Server) Health(_ context.Context, _ *magipb.HealthRequest) (*magipb.HealthResponse, error) {
-	return &magipb.HealthResponse{Brain: s.name, Model: s.model, Ready: true}, nil
+	_, model := s.activeClient()
+	return &magipb.HealthResponse{Brain: s.name, Model: model, Ready: true}, nil
 }
 
 // stripCodeFence unwraps a ```json ... ``` block some models wrap around JSON.

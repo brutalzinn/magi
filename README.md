@@ -57,6 +57,16 @@ Then open **http://localhost:8111**. `Ctrl-C` stops everything.
 - Personas live in `pkg/persona` and travel as the standard `system` message; the model is
   whatever `runtime.model` / `brains.<name>.model` resolves to
 
+## Settings in the dashboard
+
+Click **settings** in the dashboard bar to pick a model per agent (Melchior, Balthasar, Casper
+each have their own model field, with the provider's model list offered as suggestions from
+`GET /api/models`), and to edit `base_url`, default model, `api_key_env`, `timeout_ms` and the
+extra HTTP `headers` (JSON, e.g. `{"x-opencode-session": "..."}`). Saving writes the active config
+file (`MAGI_CONFIG` / `magi.yaml`) and the brains hot-reload their entry on the next call — no
+restart needed; the dashboard cards show each agent's current model.
+Endpoints: `GET /api/settings`, `PUT /api/settings`, `GET /api/models`.
+
 ## Make targets
 
 `make build` · `make run` · `make test` · `make vet` · `make clean` · `make watchdog-start`

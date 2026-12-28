@@ -19,3 +19,6 @@ magi-*.png
 
 # Durable LLM context — local only, never committed
 /llm/
+
+# Local per-machine config (secrets always come from env; magi.yaml is the committed example)
+/magi.local.yaml

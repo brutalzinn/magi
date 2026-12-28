@@ -147,6 +147,7 @@ func (c *Client) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, erro
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Accept", "application/json")
+	httpReq.Header.Set("User-Agent", "magi/1.0")
 	for key, value := range c.headers {
 		httpReq.Header.Set(key, value)
 	}

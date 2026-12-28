@@ -129,6 +129,49 @@ func main() {
 		return c.JSON(reg.Catalog())
 	})
 
+	// Settings — the dashboard settings view picks a model per brain and edits
+	// the endpoint runtime block. Saves rewrite the active config file; brains
+	// hot-reload their own entry on the next call.
+	app.Get("/api/settings", func(c *fiber.Ctx) error {
+		cur, err := config.Load(configPath())
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		}
+		return c.JSON(buildSettings(cur, configPath()))
+	})
+	app.Put("/api/settings", func(c *fiber.Ctx) error {
+		var upd settingsUpdate
+		if err := c.BodyParser(&upd); err != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid settings body"})
+		}
+		cur, err := config.Load(configPath())
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		}
+		applySettings(cur, upd)
+		if err := writeSettings(configPath(), cur); err != nil {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
+		}
+		saved, err := config.Load(configPath())
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		}
+		return c.JSON(buildSettings(saved, configPath()))
+	})
+	app.Get("/api/models", func(c *fiber.Ctx) error {
+		cur, err := config.Load(configPath())
+		if err != nil {
+			return c.JSON(fiber.Map{"models": []string{}, "error": err.Error()})
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		models, err := fetchModels(ctx, cur.Runtime)
+		if err != nil {
+			return c.JSON(fiber.Map{"models": []string{}, "error": err.Error()})
+		}
+		return c.JSON(fiber.Map{"models": models})
+	})
+
 	app.Static("/", staticDir(), fiber.Static{CacheDuration: -1})
 
 	addr := cfg.Gateway.HTTPAddr
